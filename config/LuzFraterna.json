@@ -1,0 +1,19 @@
+{
+  "EventEnabled": false,
+  "EventDurationMinutes": 60,
+  "OscillationIntervalMinutes": 10,
+  "OscillationOffSeconds": 3,
+  "OscillationOnSeconds": 2,
+  "OscillationCycles": 3,
+  "FloatingMessageText": "Sua energia é GATO ⚠️ Corrija para não ter oscilação!",
+  "FloatingMessageDuration": 5.0,
+  "AutoStartEvent": false,
+  "AllowedContainerTypes": [
+    "crate_normal",
+    "crate_elite", 
+    "loot_barrel_1",
+    "loot_barrel_2",
+    "oil_barrel"
+  ],
+  "SpecialItemsPerContainer": 3
+}
