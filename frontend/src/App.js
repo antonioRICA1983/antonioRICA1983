@@ -23,7 +23,56 @@ import './App.css';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Mock data for development
+// Admin state management
+const AdminContext = React.createContext();
+
+const AdminProvider = ({ children }) => {
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+  const [adminToken, setAdminToken] = useState(localStorage.getItem('adminToken') || '');
+
+  const loginAdmin = (token) => {
+    setAdminToken(token);
+    setIsAdminLoggedIn(true);
+    localStorage.setItem('adminToken', token);
+  };
+
+  const logoutAdmin = () => {
+    setAdminToken('');
+    setIsAdminLoggedIn(false);
+    localStorage.removeItem('adminToken');
+  };
+
+  // Check if token is valid on mount
+  useEffect(() => {
+    if (adminToken) {
+      // Test token validity
+      axios.get(`${API}/admin/stats`, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      }).then(() => {
+        setIsAdminLoggedIn(true);
+      }).catch(() => {
+        logoutAdmin();
+      });
+    }
+  }, [adminToken]);
+
+  return (
+    <AdminContext.Provider value={{ 
+      isAdminLoggedIn, 
+      adminToken, 
+      loginAdmin, 
+      logoutAdmin 
+    }}>
+      {children}
+    </AdminContext.Provider>
+  );
+};
+
+const useAdmin = () => {
+  const context = React.useContext(AdminContext);
+  if (!context) throw new Error('useAdmin must be used within AdminProvider');
+  return context;
+};
 const mockServerStatus = {
   name: "myrustserver",
   ip: "SEU_IP_PUBLICO_AQUI",
