@@ -1133,6 +1133,713 @@ const WipesPage = () => {
   );
 };
 
+// Admin Login Page
+const AdminLoginPage = () => {
+  const [token, setToken] = useState('');
+  const [showToken, setShowToken] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { loginAdmin } = useAdmin();
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await axios.get(`${API}/admin/stats`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.status === 200) {
+        loginAdmin(token);
+        navigate('/admin');
+      }
+    } catch (error) {
+      setError('Token inválido. Verifique seu token de administrador.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center p-8">
+      <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-white text-2xl mb-2">
+            <Shield className="w-8 h-8 text-red-500 mx-auto mb-2" />
+            Admin Login
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Digite seu token de administrador para acessar o painel
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div>
+              <label className="text-gray-300 text-sm font-medium mb-2 block">
+                Token de Administrador
+              </label>
+              <div className="relative">
+                <Input
+                  type={showToken ? "text" : "password"}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="Digite seu token admin..."
+                  className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowToken(!showToken)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                >
+                  {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg text-sm">
+                {error}
+              </div>
+            )}
+
+            <Button 
+              type="submit" 
+              className="w-full bg-red-500 hover:bg-red-600 text-white"
+              disabled={loading}
+            >
+              {loading ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>Verificando...</span>
+                </div>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Entrar
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-6 border-t border-gray-700">
+            <h3 className="text-white font-medium mb-2">Como obter o token:</h3>
+            <div className="text-sm text-gray-400 space-y-1">
+              <p>1. Configure ADMIN_TOKEN no arquivo .env do backend</p>
+              <p>2. Use um token seguro (64+ caracteres)</p>
+              <p>3. Reinicie o servidor backend após alterar</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Admin Dashboard
+const AdminDashboard = () => {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const { adminToken } = useAdmin();
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/stats`, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      setStats(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar estatísticas:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+        <div className="text-white">Carregando painel administrativo...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-white mb-2">Painel Administrativo</h1>
+          <p className="text-gray-400">Gerencie seu servidor myrustserver</p>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Total Players</p>
+                  <p className="text-2xl font-bold text-white">{stats?.total_players || 0}</p>
+                </div>
+                <Users className="w-8 h-8 text-blue-500" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Total Votes</p>
+                  <p className="text-2xl font-bold text-white">{stats?.total_votes || 0}</p>
+                </div>
+                <ThumbsUp className="w-8 h-8 text-green-500" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Notícias</p>
+                  <p className="text-2xl font-bold text-white">{stats?.total_news || 0}</p>
+                </div>
+                <Newspaper className="w-8 h-8 text-purple-500" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Server Uptime</p>
+                  <p className="text-2xl font-bold text-white">{stats?.server_uptime || 'N/A'}</p>
+                </div>
+                <Activity className="w-8 h-8 text-orange-500" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Admin Tabs */}
+        <Tabs defaultValue="news" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 bg-gray-800/60 border-gray-700">
+            <TabsTrigger value="news" className="data-[state=active]:bg-orange-500">
+              <Newspaper className="w-4 h-4 mr-2" />
+              Notícias
+            </TabsTrigger>
+            <TabsTrigger value="wipes" className="data-[state=active]:bg-orange-500">
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Wipes
+            </TabsTrigger>
+            <TabsTrigger value="players" className="data-[state=active]:bg-orange-500">
+              <Users className="w-4 h-4 mr-2" />
+              Players
+            </TabsTrigger>
+            <TabsTrigger value="rcon" className="data-[state=active]:bg-orange-500">
+              <Terminal className="w-4 h-4 mr-2" />
+              RCON
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="news">
+            <AdminNewsManager />
+          </TabsContent>
+
+          <TabsContent value="wipes">
+            <AdminWipesManager />
+          </TabsContent>
+
+          <TabsContent value="players">
+            <AdminPlayersManager />
+          </TabsContent>
+
+          <TabsContent value="rcon">
+            <AdminRconManager />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+// Admin News Manager
+const AdminNewsManager = () => {
+  const [news, setNews] = useState([]);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [editingNews, setEditingNews] = useState(null);
+  const [newNews, setNewNews] = useState({ title: '', content: '', published: false });
+  const { adminToken } = useAdmin();
+
+  useEffect(() => {
+    fetchNews();
+  }, []);
+
+  const fetchNews = async () => {
+    try {
+      const response = await axios.get(`${API}/news`);
+      setNews(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar notícias:', error);
+    }
+  };
+
+  const createNews = async () => {
+    try {
+      await axios.post(`${API}/news`, newNews, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      setNewNews({ title: '', content: '', published: false });
+      setShowCreateDialog(false);
+      fetchNews();
+    } catch (error) {
+      console.error('Erro ao criar notícia:', error);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-white">Gerenciar Notícias</h2>
+        <Button onClick={() => setShowCreateDialog(true)} className="bg-orange-500 hover:bg-orange-600">
+          <Plus className="w-4 h-4 mr-2" />
+          Nova Notícia
+        </Button>
+      </div>
+
+      <div className="grid gap-4">
+        {news.map((item) => (
+          <Card key={item.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-white">{item.title}</CardTitle>
+                <div className="flex items-center space-x-2">
+                  {item.published ? (
+                    <Badge className="bg-green-500/20 text-green-400 border-green-500/30">Publicado</Badge>
+                  ) : (
+                    <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30">Rascunho</Badge>
+                  )}
+                  <Button size="sm" variant="ghost" className="text-gray-400 hover:text-white">
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              <CardDescription className="text-gray-400">
+                Por {item.author} • {new Date(item.created_at).toLocaleDateString('pt-BR')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-300 line-clamp-2">{item.content}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Create News Dialog */}
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent className="bg-gray-800 border-gray-700 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Criar Nova Notícia</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Adicione uma nova notícia para o servidor
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-gray-300">Título</label>
+              <Input
+                value={newNews.title}
+                onChange={(e) => setNewNews({...newNews, title: e.target.value})}
+                className="bg-gray-700 border-gray-600 text-white mt-1"
+                placeholder="Digite o título da notícia..."
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Conteúdo</label>
+              <Textarea
+                value={newNews.content}
+                onChange={(e) => setNewNews({...newNews, content: e.target.value})}
+                className="bg-gray-700 border-gray-600 text-white mt-1 min-h-32"
+                placeholder="Digite o conteúdo da notícia..."
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="published"
+                checked={newNews.published}
+                onChange={(e) => setNewNews({...newNews, published: e.target.checked})}
+                className="rounded bg-gray-700 border-gray-600"
+              />
+              <label htmlFor="published" className="text-sm text-gray-300">
+                Publicar imediatamente
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={createNews} className="bg-orange-500 hover:bg-orange-600">
+              <Save className="w-4 h-4 mr-2" />
+              Criar Notícia
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+// Admin Wipes Manager
+const AdminWipesManager = () => {
+  const [wipes, setWipes] = useState([]);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [newWipe, setNewWipe] = useState({ 
+    date: new Date().toISOString().split('T')[0], 
+    map_name: 'Procedural Map 4000', 
+    reason: 'Wipe programado',
+    player_count: 0
+  });
+  const { adminToken } = useAdmin();
+
+  useEffect(() => {
+    fetchWipes();
+  }, []);
+
+  const fetchWipes = async () => {
+    try {
+      const response = await axios.get(`${API}/wipes`);
+      setWipes(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar wipes:', error);
+    }
+  };
+
+  const createWipe = async () => {
+    try {
+      await axios.post(`${API}/wipes`, {
+        ...newWipe,
+        date: new Date(newWipe.date).toISOString()
+      }, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      setNewWipe({ 
+        date: new Date().toISOString().split('T')[0], 
+        map_name: 'Procedural Map 4000', 
+        reason: 'Wipe programado',
+        player_count: 0
+      });
+      setShowCreateDialog(false);
+      fetchWipes();
+    } catch (error) {
+      console.error('Erro ao criar wipe:', error);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-white">Gerenciar Wipes</h2>
+        <Button onClick={() => setShowCreateDialog(true)} className="bg-orange-500 hover:bg-orange-600">
+          <Plus className="w-4 h-4 mr-2" />
+          Registrar Wipe
+        </Button>
+      </div>
+
+      <div className="grid gap-4">
+        {wipes.map((wipe) => (
+          <Card key={wipe.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-white flex items-center">
+                  <RotateCcw className="w-5 h-5 mr-2 text-orange-500" />
+                  Wipe - {new Date(wipe.date).toLocaleDateString('pt-BR')}
+                </CardTitle>
+                <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+                  {wipe.player_count} players
+                </Badge>
+              </div>
+              <CardDescription className="text-gray-400">
+                {wipe.map_name}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-300">{wipe.reason}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Create Wipe Dialog */}
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent className="bg-gray-800 border-gray-700 text-white">
+          <DialogHeader>
+            <DialogTitle>Registrar Novo Wipe</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Adicione um novo wipe ao histórico
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-gray-300">Data do Wipe</label>
+              <Input
+                type="date"
+                value={newWipe.date}
+                onChange={(e) => setNewWipe({...newWipe, date: e.target.value})}
+                className="bg-gray-700 border-gray-600 text-white mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Nome do Mapa</label>
+              <Input
+                value={newWipe.map_name}
+                onChange={(e) => setNewWipe({...newWipe, map_name: e.target.value})}
+                className="bg-gray-700 border-gray-600 text-white mt-1"
+                placeholder="Ex: Procedural Map 4000"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Motivo do Wipe</label>
+              <Input
+                value={newWipe.reason}
+                onChange={(e) => setNewWipe({...newWipe, reason: e.target.value})}
+                className="bg-gray-700 border-gray-600 text-white mt-1"
+                placeholder="Ex: Wipe programado"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Número de Players Ativos</label>
+              <Input
+                type="number"
+                value={newWipe.player_count}
+                onChange={(e) => setNewWipe({...newWipe, player_count: parseInt(e.target.value) || 0})}
+                className="bg-gray-700 border-gray-600 text-white mt-1"
+                placeholder="0"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={createWipe} className="bg-orange-500 hover:bg-orange-600">
+              <Save className="w-4 h-4 mr-2" />
+              Registrar Wipe
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+// Admin Players Manager
+const AdminPlayersManager = () => {
+  const [players, setPlayers] = useState([]);
+  const [newPlayerSteamId, setNewPlayerSteamId] = useState('');
+  const { adminToken } = useAdmin();
+
+  useEffect(() => {
+    fetchPlayers();
+  }, []);
+
+  const fetchPlayers = async () => {
+    try {
+      const response = await axios.get(`${API}/players`);
+      setPlayers(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar players:', error);
+    }
+  };
+
+  const addPlayer = async () => {
+    if (!newPlayerSteamId) return;
+    
+    try {
+      await axios.post(`${API}/players?steam_id=${newPlayerSteamId}`);
+      setNewPlayerSteamId('');
+      fetchPlayers();
+    } catch (error) {
+      console.error('Erro ao adicionar player:', error);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-white">Gerenciar Players</h2>
+      </div>
+
+      <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+        <CardHeader>
+          <CardTitle className="text-white">Adicionar Player</CardTitle>
+          <CardDescription className="text-gray-400">
+            Adicione um player pelo Steam ID
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex space-x-2">
+            <Input
+              value={newPlayerSteamId}
+              onChange={(e) => setNewPlayerSteamId(e.target.value)}
+              placeholder="Ex: 76561198123456789"
+              className="bg-gray-700 border-gray-600 text-white"
+            />
+            <Button onClick={addPlayer} className="bg-orange-500 hover:bg-orange-600">
+              <Plus className="w-4 h-4 mr-2" />
+              Adicionar
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4">
+        {players.map((player) => (
+          <Card key={player.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-4">
+                <Avatar className="w-12 h-12">
+                  <AvatarImage src={player.avatar_url} />
+                  <AvatarFallback>{player.name[0]}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <h3 className="text-white font-semibold">{player.name}</h3>
+                  <p className="text-gray-400 text-sm">Steam ID: {player.steam_id}</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-white font-bold">{player.hours_played}h</div>
+                  <div className="text-gray-400 text-xs">Jogadas</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-green-400 font-bold">{player.kills}</div>
+                  <div className="text-gray-400 text-xs">Kills</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-red-400 font-bold">{player.deaths}</div>
+                  <div className="text-gray-400 text-xs">Deaths</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Admin RCON Manager
+const AdminRconManager = () => {
+  const [command, setCommand] = useState('');
+  const [output, setOutput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { adminToken } = useAdmin();
+
+  const executeCommand = async () => {
+    if (!command.trim()) return;
+    
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/admin/rcon?command=${encodeURIComponent(command)}`, {}, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      setOutput(prev => `${prev}\n> ${command}\n${response.data.result}\n`);
+      setCommand('');
+    } catch (error) {
+      setOutput(prev => `${prev}\n> ${command}\nErro: ${error.response?.data?.detail || error.message}\n`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const commonCommands = [
+    { label: 'Status do Servidor', command: 'status' },
+    { label: 'Lista de Players', command: 'playerlist' },
+    { label: 'Salvar Servidor', command: 'save' },
+    { label: 'Info do Servidor', command: 'serverinfo' },
+    { label: 'Lista de Banidos', command: 'banlist' }
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-white">Console RCON</h2>
+      </div>
+
+      <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Terminal className="w-5 h-5 mr-2 text-green-500" />
+            Comandos RCON
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Execute comandos diretamente no servidor Rust
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex space-x-2">
+            <Input
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              placeholder="Digite um comando RCON..."
+              className="bg-gray-700 border-gray-600 text-white font-mono"
+              onKeyPress={(e) => e.key === 'Enter' && executeCommand()}
+            />
+            <Button 
+              onClick={executeCommand} 
+              disabled={loading}
+              className="bg-green-500 hover:bg-green-600"
+            >
+              {loading ? 'Executando...' : 'Executar'}
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {commonCommands.map((cmd) => (
+              <Button
+                key={cmd.command}
+                size="sm"
+                variant="outline"
+                onClick={() => setCommand(cmd.command)}
+                className="text-gray-300 border-gray-600 hover:bg-gray-700"
+              >
+                {cmd.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="bg-black/50 rounded-lg p-4 h-64 overflow-y-auto">
+            <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap">
+              {output || 'Nenhum comando executado ainda...'}
+            </pre>
+          </div>
+
+          <Button 
+            variant="outline" 
+            onClick={() => setOutput('')}
+            className="text-gray-400 border-gray-600 hover:bg-gray-700"
+          >
+            Limpar Console
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 // Main App Component
 function App() {
   return (
