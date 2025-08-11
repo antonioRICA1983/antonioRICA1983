@@ -13,7 +13,9 @@ import {
   Home, Users, RotateCcw, FileText, Newspaper, ShoppingCart, 
   ThumbsUp, MessageCircle, Wifi, Settings, Play, Copy, 
   QrCode, Activity, Clock, Map, Zap, Shield, Trophy,
-  Server, ChevronRight, ExternalLink, User, Calendar
+  Server, ChevronRight, ExternalLink, User, Calendar,
+  Plus, Edit, Trash2, Save, LogIn, LogOut, Terminal,
+  Eye, EyeOff
 } from 'lucide-react';
 import axios from 'axios';
 import './App.css';
