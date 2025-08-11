@@ -68,11 +68,7 @@ const AdminProvider = ({ children }) => {
   );
 };
 
-const useAdmin = () => {
-  const context = React.useContext(AdminContext);
-  if (!context) throw new Error('useAdmin must be used within AdminProvider');
-  return context;
-};
+// Mock data for development
 const mockServerStatus = {
   name: "myrustserver",
   ip: "SEU_IP_PUBLICO_AQUI",
