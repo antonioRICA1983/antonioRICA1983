@@ -1,50 +1,1067 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
+import { Button } from './components/ui/button';
+import { Badge } from './components/ui/badge';
+import { Separator } from './components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from './components/ui/avatar';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './components/ui/dialog';
+import { Input } from './components/ui/input';
+import { Textarea } from './components/ui/textarea';
+import { 
+  Home, Users, RotateCcw, FileText, Newspaper, ShoppingCart, 
+  ThumbsUp, MessageCircle, Wifi, Settings, Play, Copy, 
+  QrCode, Activity, Clock, Map, Zap, Shield, Trophy,
+  Server, ChevronRight, ExternalLink, User, Calendar
+} from 'lucide-react';
+import axios from 'axios';
+import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+// Mock data for development
+const mockServerStatus = {
+  name: "myrustserver",
+  ip: "SEU_IP_PUBLICO_AQUI",
+  port: "28015",
+  players_online: 47,
+  max_players: 100,
+  map_name: "Procedural Map 4000",
+  last_wipe: "2025-01-15",
+  next_wipe: "2025-01-29",
+  uptime: "3d 12h 45m",
+  status: "online"
+};
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+const mockPlayers = [
+  { id: "1", steam_id: "76561198123456789", name: "RustWarrior", avatar_url: "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg", hours_played: 156, kills: 89, deaths: 45, last_seen: new Date() },
+  { id: "2", steam_id: "76561198987654321", name: "SurvivalMaster", avatar_url: "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg", hours_played: 234, kills: 123, deaths: 67, last_seen: new Date() },
+  { id: "3", steam_id: "76561198555444333", name: "BuilderPro", avatar_url: "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg", hours_played: 89, kills: 34, deaths: 28, last_seen: new Date() }
+];
+
+const mockNews = [
+  { id: "1", title: "Novo Wipe Programado", content: "O próximo wipe será em 29/01/2025. Prepare-se para uma nova aventura!", author: "Admin", created_at: new Date(), published: true },
+  { id: "2", title: "Evento PvP Weekend", content: "Durante o fim de semana, haverá eventos especiais de PvP com recompensas únicas!", author: "Admin", created_at: new Date(), published: true },
+  { id: "3", title: "Novas Regras do Servidor", content: "Atualizamos algumas regras para melhorar a experiência de todos os jogadores.", author: "Admin", created_at: new Date(), published: true }
+];
+
+// Navigation Component
+const Navigation = () => {
+  const location = useLocation();
+  
+  const navItems = [
+    { path: '/', label: 'Home', icon: Home },
+    { path: '/players', label: 'Players', icon: Users },
+    { path: '/wipes', label: 'Wipes', icon: RotateCcw },
+    { path: '/rules', label: 'Regras', icon: FileText },
+    { path: '/news', label: 'Notícias', icon: Newspaper },
+    { path: '/store', label: 'Loja', icon: ShoppingCart },
+    { path: '/vote', label: 'Votar', icon: ThumbsUp },
+    { path: '/discord', label: 'Discord', icon: MessageCircle },
+    { path: '/connect', label: 'Conectar', icon: Wifi }
+  ];
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <nav className="bg-gray-900/95 backdrop-blur-sm border-b border-gray-800 sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
+              <Server className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl font-bold text-white">myrustserver</span>
+          </div>
+          
+          <div className="hidden md:flex space-x-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    isActive 
+                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/25' 
+                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const statusConfig = {
+    online: { color: 'bg-green-500', text: 'Online', pulse: true },
+    offline: { color: 'bg-red-500', text: 'Offline', pulse: false },
+    maintenance: { color: 'bg-yellow-500', text: 'Manutenção', pulse: false }
+  };
+  
+  const config = statusConfig[status] || statusConfig.offline;
+  
+  return (
+    <div className="flex items-center space-x-2">
+      <div className={`w-3 h-3 rounded-full ${config.color} ${config.pulse ? 'animate-pulse' : ''}`}></div>
+      <span className="text-sm font-medium text-gray-300">{config.text}</span>
     </div>
   );
 };
 
+// Home Page
+const HomePage = () => {
+  const [serverStatus, setServerStatus] = useState(mockServerStatus);
+  const [recentNews, setRecentNews] = useState(mockNews.slice(0, 3));
+
+  useEffect(() => {
+    fetchServerStatus();
+    fetchRecentNews();
+  }, []);
+
+  const fetchServerStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/server/status`);
+      setServerStatus(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar status do servidor:', error);
+    }
+  };
+
+  const fetchRecentNews = async () => {
+    try {
+      const response = await axios.get(`${API}/news`);
+      setRecentNews(response.data.slice(0, 3));
+    } catch (error) {
+      console.error('Erro ao buscar notícias:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      {/* Hero Section */}
+      <div className="relative h-[70vh] overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url('https://images.unsplash.com/photo-1532865720679-e537bbf76b8e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHxwb3N0LWFwb2NhbHlwdGljfGVufDB8fHx8MTc1NDkzMjcwMHww&ixlib=rb-4.1.0&q=85')`
+          }}
+        >
+          <div className="absolute inset-0 bg-black/60"></div>
+        </div>
+        
+        <div className="relative z-10 h-full flex items-center justify-center">
+          <div className="text-center max-w-4xl mx-auto px-4">
+            <h1 className="text-6xl md:text-8xl font-black text-white mb-6 tracking-tight">
+              <span className="text-orange-500">MY</span>RUST<span className="text-orange-500">SERVER</span>
+            </h1>
+            <p className="text-xl md:text-2xl text-gray-300 mb-8 font-light">
+              Sobreviva, Construa, Domine - O melhor servidor Rust do Brasil
+            </p>
+            
+            <div className="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-6 mb-8">
+              <div className="flex items-center space-x-2 bg-black/40 backdrop-blur-sm px-4 py-2 rounded-full">
+                <StatusBadge status={serverStatus.status} />
+              </div>
+              <div className="flex items-center space-x-2 bg-black/40 backdrop-blur-sm px-4 py-2 rounded-full">
+                <Users className="w-4 h-4 text-orange-500" />
+                <span className="text-white font-medium">{serverStatus.players_online}/{serverStatus.max_players} Jogadores</span>
+              </div>
+              <div className="flex items-center space-x-2 bg-black/40 backdrop-blur-sm px-4 py-2 rounded-full">
+                <Map className="w-4 h-4 text-orange-500" />
+                <span className="text-white font-medium">{serverStatus.map_name}</span>
+              </div>
+            </div>
+            
+            <div className="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+              <Link to="/connect">
+                <Button size="lg" className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 text-lg font-semibold shadow-lg shadow-orange-500/25 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/40">
+                  <Play className="w-5 h-5 mr-2" />
+                  Conectar Agora
+                </Button>
+              </Link>
+              <Link to="/store">
+                <Button variant="outline" size="lg" className="border-2 border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white px-8 py-3 text-lg font-semibold transition-all duration-300">
+                  <ShoppingCart className="w-5 h-5 mr-2" />
+                  Visitar Loja
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="max-w-7xl mx-auto px-4 -mt-16 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="bg-gray-800/80 backdrop-blur-sm border-gray-700 hover:bg-gray-800 transition-all duration-300">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Próximo Wipe</p>
+                  <p className="text-2xl font-bold text-white">{serverStatus.next_wipe}</p>
+                </div>
+                <Calendar className="w-8 h-8 text-orange-500" />
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-gray-800/80 backdrop-blur-sm border-gray-700 hover:bg-gray-800 transition-all duration-300">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Uptime</p>
+                  <p className="text-2xl font-bold text-white">{serverStatus.uptime}</p>
+                </div>
+                <Clock className="w-8 h-8 text-green-500" />
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-gray-800/80 backdrop-blur-sm border-gray-700 hover:bg-gray-800 transition-all duration-300">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Players Online</p>
+                  <p className="text-2xl font-bold text-white">{serverStatus.players_online}/{serverStatus.max_players}</p>
+                </div>
+                <Users className="w-8 h-8 text-blue-500" />
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-gray-800/80 backdrop-blur-sm border-gray-700 hover:bg-gray-800 transition-all duration-300">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Server IP</p>
+                  <p className="text-2xl font-bold text-white">{serverStatus.ip}:{serverStatus.port}</p>
+                </div>
+                <Server className="w-8 h-8 text-purple-500" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Recent News */}
+      <div className="max-w-7xl mx-auto px-4 py-16">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-3xl font-bold text-white">Últimas Notícias</h2>
+          <Link to="/news">
+            <Button variant="outline" className="border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white">
+              Ver Todas <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </Link>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {recentNews.map((news) => (
+            <Card key={news.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800 transition-all duration-300 group">
+              <CardHeader>
+                <CardTitle className="text-white group-hover:text-orange-500 transition-colors duration-200">{news.title}</CardTitle>
+                <CardDescription className="text-gray-400">
+                  Por {news.author} • {new Date(news.created_at).toLocaleDateString('pt-BR')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-300 line-clamp-3">{news.content}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Players Page
+const PlayersPage = () => {
+  const [players, setPlayers] = useState(mockPlayers);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchPlayers();
+  }, []);
+
+  const fetchPlayers = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get(`${API}/players`);
+      setPlayers(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar players:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-white mb-2">Players</h1>
+          <p className="text-gray-400">Ranking e estatísticas dos jogadores do servidor</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <Trophy className="w-5 h-5 mr-2 text-yellow-500" />
+                  Top Players
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {players.map((player, index) => (
+                    <div key={player.id} className="flex items-center space-x-4 p-4 bg-gray-700/40 rounded-lg hover:bg-gray-700/60 transition-colors">
+                      <div className="text-2xl font-bold text-gray-400">#{index + 1}</div>
+                      <Avatar className="w-12 h-12">
+                        <AvatarImage src={player.avatar_url} />
+                        <AvatarFallback>{player.name[0]}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <h3 className="text-white font-semibold">{player.name}</h3>
+                        <p className="text-gray-400 text-sm">Steam ID: {player.steam_id}</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-white font-bold">{player.hours_played}h</div>
+                        <div className="text-gray-400 text-xs">Jogadas</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-green-400 font-bold">{player.kills}</div>
+                        <div className="text-gray-400 text-xs">Kills</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-red-400 font-bold">{player.deaths}</div>
+                        <div className="text-gray-400 text-xs">Deaths</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-blue-400 font-bold">{(player.kills / Math.max(player.deaths, 1)).toFixed(2)}</div>
+                        <div className="text-gray-400 text-xs">K/D</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <Activity className="w-5 h-5 mr-2 text-blue-500" />
+                  Estatísticas
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Total de Players</span>
+                    <span className="text-white font-semibold">{players.length}</span>
+                  </div>
+                  <Separator className="bg-gray-700" />
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Players Online</span>
+                    <span className="text-green-400 font-semibold">47</span>
+                  </div>
+                  <Separator className="bg-gray-700" />
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Média K/D</span>
+                    <span className="text-white font-semibold">1.85</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-white">Buscar Player</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input 
+                  placeholder="Digite o nome do player..."
+                  className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                />
+                <Button className="w-full mt-4 bg-orange-500 hover:bg-orange-600">
+                  <User className="w-4 h-4 mr-2" />
+                  Buscar
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Connect Page
+const ConnectPage = () => {
+  const serverInfo = {
+    ip: "SEU_IP_PUBLICO_AQUI",
+    port: "28015",
+    connectString: "connect SEU_IP_PUBLICO_AQUI:28015"
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    // You could add a toast notification here
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Conectar ao Servidor</h1>
+          <p className="text-xl text-gray-400">Junte-se à aventura no myrustserver</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Wifi className="w-5 h-5 mr-2 text-green-500" />
+                Informações do Servidor
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <label className="text-gray-400 text-sm">IP do Servidor</label>
+                <div className="flex items-center space-x-2 mt-1">
+                  <Input 
+                    value={serverInfo.ip} 
+                    readOnly 
+                    className="bg-gray-700 border-gray-600 text-white"
+                  />
+                  <Button 
+                    size="sm" 
+                    onClick={() => copyToClipboard(serverInfo.ip)}
+                    className="bg-orange-500 hover:bg-orange-600"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              
+              <div>
+                <label className="text-gray-400 text-sm">Porta</label>
+                <div className="flex items-center space-x-2 mt-1">
+                  <Input 
+                    value={serverInfo.port} 
+                    readOnly 
+                    className="bg-gray-700 border-gray-600 text-white"
+                  />
+                  <Button 
+                    size="sm" 
+                    onClick={() => copyToClipboard(serverInfo.port)}
+                    className="bg-orange-500 hover:bg-orange-600"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              
+              <div>
+                <label className="text-gray-400 text-sm">Comando de Conexão</label>
+                <div className="flex items-center space-x-2 mt-1">
+                  <Input 
+                    value={serverInfo.connectString} 
+                    readOnly 
+                    className="bg-gray-700 border-gray-600 text-white"
+                  />
+                  <Button 
+                    size="sm" 
+                    onClick={() => copyToClipboard(serverInfo.connectString)}
+                    className="bg-orange-500 hover:bg-orange-600"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <QrCode className="w-5 h-5 mr-2 text-blue-500" />
+                QR Code para Conexão
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-white p-4 rounded-lg text-center">
+                <div className="w-48 h-48 mx-auto bg-gray-200 rounded-lg flex items-center justify-center">
+                  <QrCode className="w-32 h-32 text-gray-400" />
+                </div>
+                <p className="text-gray-600 text-sm mt-2">Escaneie para conectar</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="mt-8 bg-gray-800/60 backdrop-blur-sm border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">Como Conectar</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">1</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Abra o Rust</h3>
+                <p className="text-gray-400 text-sm">Inicie o jogo Rust no seu PC</p>
+              </div>
+              
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">2</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Pressione F1</h3>
+                <p className="text-gray-400 text-sm">Abra o console do jogo</p>
+              </div>
+              
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">3</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Cole o Comando</h3>
+                <p className="text-gray-400 text-sm">Digite o comando de conexão e pressione Enter</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Store Page
+const StorePage = () => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Loja do Servidor</h1>
+          <p className="text-xl text-gray-400">Apoie o servidor e obtenha itens exclusivos</p>
+        </div>
+
+        <div className="text-center">
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 max-w-2xl mx-auto">
+            <CardContent className="p-12">
+              <ShoppingCart className="w-24 h-24 text-orange-500 mx-auto mb-6" />
+              <h2 className="text-2xl font-bold text-white mb-4">Loja em Desenvolvimento</h2>
+              <p className="text-gray-400 mb-6">
+                Nossa loja integrada com Tebex estará disponível em breve. 
+                Você poderá adquirir kits VIP, itens especiais e muito mais!
+              </p>
+              <p className="text-sm text-gray-500">
+                Configure sua chave TEBEX_SECRET no arquivo .env para ativar a integração
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Vote Page
+const VotePage = () => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Vote no Servidor</h1>
+          <p className="text-xl text-gray-400">Vote e receba recompensas incríveis!</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <ThumbsUp className="w-5 h-5 mr-2 text-green-500" />
+                rust-servers.net
+              </CardTitle>
+              <CardDescription className="text-gray-400">
+                Vote e ganhe um kit VIP
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button className="w-full bg-green-500 hover:bg-green-600 text-white">
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Votar Agora
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <ThumbsUp className="w-5 h-5 mr-2 text-blue-500" />
+                rustservers.gg
+              </CardTitle>
+              <CardDescription className="text-gray-400">
+                Vote e ganhe recursos extras
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button className="w-full bg-blue-500 hover:bg-blue-600 text-white">
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Votar Agora
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Trophy className="w-5 h-5 mr-2 text-yellow-500" />
+                Recompensas
+              </CardTitle>
+              <CardDescription className="text-gray-400">
+                Veja suas recompensas
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between text-gray-300">
+                  <span>Kit VIP</span>
+                  <Badge variant="outline" className="text-green-400 border-green-400">Disponível</Badge>
+                </div>
+                <div className="flex justify-between text-gray-300">
+                  <span>1000 Wood</span>
+                  <Badge variant="outline" className="text-green-400 border-green-400">Disponível</Badge>
+                </div>
+                <div className="flex justify-between text-gray-300">
+                  <span>500 Stone</span>
+                  <Badge variant="outline" className="text-green-400 border-green-400">Disponível</Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="mt-12 bg-gray-800/60 backdrop-blur-sm border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white text-center">Como Votar</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">1</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Clique em Votar</h3>
+                <p className="text-gray-400 text-sm">Escolha um dos sites de votação</p>
+              </div>
+              
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">2</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Preencha os Dados</h3>
+                <p className="text-gray-400 text-sm">Digite seu Steam ID</p>
+              </div>
+              
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">3</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Confirme o Voto</h3>
+                <p className="text-gray-400 text-sm">Complete o processo de votação</p>
+              </div>
+              
+              <div className="text-center">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-white font-bold text-xl">4</span>
+                </div>
+                <h3 className="text-white font-semibold mb-2">Receba a Recompensa</h3>
+                <p className="text-gray-400 text-sm">Suas recompensas serão enviadas automaticamente</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Discord Page
+const DiscordPage = () => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-4xl mx-auto text-center">
+        <div className="mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Junte-se ao Discord</h1>
+          <p className="text-xl text-gray-400">Converse com outros jogadores e fique por dentro das novidades</p>
+        </div>
+
+        <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 max-w-2xl mx-auto">
+          <CardContent className="p-12">
+            <MessageCircle className="w-24 h-24 text-purple-500 mx-auto mb-6" />
+            <h2 className="text-2xl font-bold text-white mb-4">Discord em Breve</h2>
+            <p className="text-gray-400 mb-6">
+              Estamos preparando nosso servidor Discord com recursos incríveis como:
+            </p>
+            <div className="text-left space-y-2 mb-6">
+              <div className="flex items-center space-x-2 text-gray-300">
+                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                <span>Notificações de wipe em tempo real</span>
+              </div>
+              <div className="flex items-center space-x-2 text-gray-300">
+                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                <span>Status do servidor</span>
+              </div>
+              <div className="flex items-center space-x-2 text-gray-300">
+                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                <span>Chat integrado com o jogo</span>
+              </div>
+              <div className="flex items-center space-x-2 text-gray-300">
+                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                <span>Canais de texto e voz</span>
+              </div>
+            </div>
+            <p className="text-sm text-gray-500">
+              Configure seu DISCORD_WEBHOOK no arquivo .env para ativar as notificações
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Rules Page
+const RulesPage = () => {
+  const rules = [
+    {
+      title: "1. Comportamento",
+      content: "Respeite todos os jogadores. Não toleramos spam, toxicidade, racismo ou qualquer forma de assédio."
+    },
+    {
+      title: "2. Cheating/Exploits",
+      content: "Uso de hacks, exploits ou qualquer forma de trapaça resultará em banimento permanente."
+    },
+    {
+      title: "3. Grief/Raid",
+      content: "Raid é permitido, mas grief excessivo (bloquear spawn, destruir sem propósito) é proibido."
+    },
+    {
+      title: "4. KOS (Kill on Sight)",
+      content: "KOS é permitido em todo o mapa, exceto em áreas seguras claramente marcadas."
+    },
+    {
+      title: "5. Construções",
+      content: "Não construa em monuments, estradas principais ou áreas de spawn. Construções que causem lag serão removidas."
+    },
+    {
+      title: "6. Mic Spam",
+      content: "Não faça spam pelo microfone. Use o chat de voz de forma respeitosa."
+    },
+    {
+      title: "7. Banimentos",
+      content: "Banimentos são revisados apenas via ticket no Discord. Não insista no chat do jogo."
+    },
+    {
+      title: "8. Wipes",
+      content: "Wipes são realizados semanalmente às quintas-feiras às 18:00 (horário de Brasília)."
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Regras do Servidor</h1>
+          <p className="text-xl text-gray-400">Leia e respeite nossas regras para uma experiência melhor</p>
+        </div>
+
+        <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700 mb-8">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <Shield className="w-5 h-5 mr-2 text-red-500" />
+              Importante
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-gray-300">
+              Ao jogar em nosso servidor, você concorda em seguir todas as regras listadas abaixo. 
+              O não cumprimento pode resultar em kick, ban temporário ou permanente, dependendo da gravidade.
+            </p>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          {rules.map((rule, index) => (
+            <Card key={index} className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+              <CardHeader>
+                <CardTitle className="text-white">{rule.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-300">{rule.content}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <Card className="mt-12 bg-gradient-to-r from-orange-500/20 to-red-500/20 border-orange-500/30">
+          <CardHeader>
+            <CardTitle className="text-white text-center">Dúvidas sobre as Regras?</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center">
+            <p className="text-gray-300 mb-4">
+              Se você tem dúvidas sobre alguma regra ou quer reportar um jogador, 
+              entre em contato conosco através do Discord.
+            </p>
+            <Button className="bg-orange-500 hover:bg-orange-600 text-white">
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Entrar no Discord
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// News Page
+const NewsPage = () => {
+  const [news, setNews] = useState(mockNews);
+
+  useEffect(() => {
+    fetchNews();
+  }, []);
+
+  const fetchNews = async () => {
+    try {
+      const response = await axios.get(`${API}/news`);
+      setNews(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar notícias:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Notícias</h1>
+          <p className="text-xl text-gray-400">Fique por dentro de todas as novidades do servidor</p>
+        </div>
+
+        <div className="space-y-8">
+          {news.map((item) => (
+            <Card key={item.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-white text-2xl">{item.title}</CardTitle>
+                  <Badge variant="outline" className="text-orange-500 border-orange-500">
+                    {new Date(item.created_at).toLocaleDateString('pt-BR')}
+                  </Badge>
+                </div>
+                <CardDescription className="text-gray-400">
+                  Por {item.author}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-300 leading-relaxed">{item.content}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Wipes Page
+const WipesPage = () => {
+  const [wipes, setWipes] = useState([
+    { 
+      id: "1", 
+      date: new Date("2025-01-15"), 
+      map_name: "Procedural Map 4000", 
+      reason: "Wipe semanal programado", 
+      player_count: 89,
+      timestamp: new Date("2025-01-15")
+    },
+    { 
+      id: "2", 
+      date: new Date("2025-01-08"), 
+      map_name: "Procedural Map 4000", 
+      reason: "Wipe semanal programado", 
+      player_count: 76,
+      timestamp: new Date("2025-01-08")
+    },
+    { 
+      id: "3", 
+      date: new Date("2025-01-01"), 
+      map_name: "Procedural Map 4000", 
+      reason: "Wipe de Ano Novo", 
+      player_count: 112,
+      timestamp: new Date("2025-01-01")
+    }
+  ]);
+
+  useEffect(() => {
+    fetchWipes();
+  }, []);
+
+  const fetchWipes = async () => {
+    try {
+      const response = await axios.get(`${API}/wipes`);
+      setWipes(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar wipes:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-white mb-4">Histórico de Wipes</h1>
+          <p className="text-xl text-gray-400">Acompanhe todos os wipes do servidor</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <div className="space-y-6">
+              {wipes.map((wipe) => (
+                <Card key={wipe.id} className="bg-gray-800/60 backdrop-blur-sm border-gray-700 hover:bg-gray-800/80 transition-all duration-300">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-white flex items-center">
+                        <RotateCcw className="w-5 h-5 mr-2 text-orange-500" />
+                        Wipe - {new Date(wipe.date).toLocaleDateString('pt-BR')}
+                      </CardTitle>
+                      <Badge variant="outline" className="text-blue-500 border-blue-500">
+                        {wipe.player_count} players
+                      </Badge>
+                    </div>
+                    <CardDescription className="text-gray-400">
+                      {wipe.map_name}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-300 mb-4">{wipe.reason}</p>
+                    <div className="flex items-center space-x-4 text-sm text-gray-400">
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-4 h-4" />
+                        <span>{new Date(wipe.timestamp).toLocaleString('pt-BR')}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Users className="w-4 h-4" />
+                        <span>{wipe.player_count} jogadores ativos</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <Calendar className="w-5 h-5 mr-2 text-green-500" />
+                  Próximo Wipe
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center space-y-4">
+                  <div className="text-3xl font-bold text-orange-500">29/01/2025</div>
+                  <div className="text-gray-400">Quinta-feira às 18:00</div>
+                  <div className="text-sm text-gray-500">
+                    Wipes são realizados semanalmente
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-800/60 backdrop-blur-sm border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <Activity className="w-5 h-5 mr-2 text-blue-500" />
+                  Estatísticas
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Total de Wipes</span>
+                    <span className="text-white font-semibold">{wipes.length}</span>
+                  </div>
+                  <Separator className="bg-gray-700" />
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Média de Players</span>
+                    <span className="text-white font-semibold">
+                      {Math.round(wipes.reduce((acc, w) => acc + w.player_count, 0) / wipes.length)}
+                    </span>
+                  </div>
+                  <Separator className="bg-gray-700" />
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Último Wipe</span>
+                    <span className="text-white font-semibold">
+                      {wipes.length > 0 ? new Date(wipes[0].date).toLocaleDateString('pt-BR') : 'N/A'}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-orange-500/20 to-red-500/20 border-orange-500/30">
+              <CardHeader>
+                <CardTitle className="text-white">Aviso de Wipe</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-300 text-sm mb-4">
+                  Receba notificações sobre wipes no nosso Discord!
+                </p>
+                <Button className="w-full bg-orange-500 hover:bg-orange-600 text-white">
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Entrar no Discord
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
 function App() {
   return (
     <div className="App">
       <BrowserRouter>
+        <Navigation />
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/players" element={<PlayersPage />} />
+          <Route path="/wipes" element={<WipesPage />} />
+          <Route path="/rules" element={<RulesPage />} />
+          <Route path="/news" element={<NewsPage />} />
+          <Route path="/store" element={<StorePage />} />
+          <Route path="/vote" element={<VotePage />} />
+          <Route path="/discord" element={<DiscordPage />} />
+          <Route path="/connect" element={<ConnectPage />} />
         </Routes>
       </BrowserRouter>
     </div>
