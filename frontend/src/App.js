@@ -103,6 +103,7 @@ const mockNews = [
 // Navigation Component
 const Navigation = () => {
   const location = useLocation();
+  const { isAdminLoggedIn, logoutAdmin } = useAdmin();
   
   const navItems = [
     { path: '/', label: 'Home', icon: Home },
@@ -146,6 +147,39 @@ const Navigation = () => {
                 </Link>
               );
             })}
+            
+            {/* Admin button */}
+            {isAdminLoggedIn ? (
+              <div className="flex items-center space-x-2 ml-4 pl-4 border-l border-gray-700">
+                <Link
+                  to="/admin"
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    location.pathname.startsWith('/admin')
+                      ? 'bg-red-500 text-white shadow-lg shadow-red-500/25' 
+                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>Admin</span>
+                </Link>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  onClick={logoutAdmin}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <Link
+                to="/admin/login"
+                className="flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:bg-gray-800 ml-4 pl-4 border-l border-gray-700"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Admin</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
