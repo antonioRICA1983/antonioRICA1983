@@ -1844,20 +1844,24 @@ const AdminRconManager = () => {
 function App() {
   return (
     <div className="App">
-      <BrowserRouter>
-        <Navigation />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/players" element={<PlayersPage />} />
-          <Route path="/wipes" element={<WipesPage />} />
-          <Route path="/rules" element={<RulesPage />} />
-          <Route path="/news" element={<NewsPage />} />
-          <Route path="/store" element={<StorePage />} />
-          <Route path="/vote" element={<VotePage />} />
-          <Route path="/discord" element={<DiscordPage />} />
-          <Route path="/connect" element={<ConnectPage />} />
-        </Routes>
-      </BrowserRouter>
+      <AdminProvider>
+        <BrowserRouter>
+          <Navigation />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/players" element={<PlayersPage />} />
+            <Route path="/wipes" element={<WipesPage />} />
+            <Route path="/rules" element={<RulesPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route path="/store" element={<StorePage />} />
+            <Route path="/vote" element={<VotePage />} />
+            <Route path="/discord" element={<DiscordPage />} />
+            <Route path="/connect" element={<ConnectPage />} />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Routes>
+        </BrowserRouter>
+      </AdminProvider>
     </div>
   );
 }
