@@ -11,7 +11,7 @@ using Rust;
 
 namespace Oxide.Plugins
 {
-    [Info("LUZ Fraterna", "YourName", "1.0.0")]
+    [Info("LUZ Fraterna", "Rica", "1.0.0")]
     [Description("Sistema de evento elétrico temporário com divisores especiais")]
     public class LuzFraterna : RustPlugin
     {
