@@ -48,9 +48,10 @@ function PublicPage() {
   const [products, setProducts] = useState([]);
   const [settings, setSettings] = useState({});
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true); // Start muted
   const [volume, setVolume] = useState(0.5);
   const [currentTrack, setCurrentTrack] = useState(0);
+  const [hasUserInteracted, setHasUserInteracted] = useState(false);
   const audioRef = useRef(null);
 
   useEffect(() => {
