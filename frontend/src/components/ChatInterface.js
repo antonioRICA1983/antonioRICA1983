@@ -21,10 +21,13 @@ import {
   VolumeX,
   Settings,
   Sun,
-  Moon
+  Moon,
+  TestTube,
+  Play
 } from 'lucide-react';
 import { mockChats, mockImageAnalysis } from '../data/mockData';
 import SettingsPanel from './SettingsPanel';
+import SimulationEnvironment from './SimulationEnvironment';
 
 const ChatInterface = ({ 
   selectedChat, 
@@ -45,6 +48,7 @@ const ChatInterface = ({
   const [attachedFiles, setAttachedFiles] = useState([]);
   const [dragActive, setDragActive] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showSimulation, setShowSimulation] = useState(false);
   const [currentlySpeaking, setCurrentlySpeaking] = useState(false);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
@@ -170,8 +174,10 @@ const ChatInterface = ({
       response = `🔍 **Pesquisando sobre "${message}"...**\n\n**Resultados encontrados:**\n\n**1. Fonte Principal**\n- Informação relevante sobre o tópico\n- Dados atualizados de 2025\n- Análise detalhada\n\n**2. Fonte Secundária**\n- Contexto adicional\n- Estatísticas importantes\n- Tendências identificadas\n\n*Pesquisa realizada via DuckDuckGo, Google e Bing*`;
     } else if (hasImages) {
       response = `🖼️ **Analisando imagem enviada...**\n\n**Elementos identificados:**\n- Componentes eletrônicos\n- Estrutura do circuito\n- Conexões principais\n\n**Análise técnica:**\n- Configuração adequada\n- Possíveis melhorias\n- Recomendações de segurança\n\n*Análise realizada com modelo LLaVA*`;
+    } else if (messageText.includes('test') || messageText.includes('simula')) {
+      response = `⚙️ **Iniciando simulação do projeto...**\n\n**Ambiente de teste detectado:**\n- Wokwi CLI disponível para ESP32/Arduino\n- Playwright configurado para testes web\n- Docker pronto para execução isolada\n\n**Próximos passos:**\n1. Análise do código fornecido\n2. Seleção do simulador apropriado\n3. Execução dos testes automatizados\n4. Relatório de resultados\n\n*Use o ambiente de simulação para testes detalhados*`;
     } else {
-      response = `Entendi sua pergunta: "${message}"\n\nCom base no modelo ${selectedModel?.name || 'selecionado'}, posso ajudar com informações detalhadas sobre este tópico. Precisa de uma pesquisa web específica ou análise de alguma imagem?`;
+      response = `Entendi sua pergunta: "${message}"\n\nCom base no modelo ${selectedModel?.name || 'selecionado'}, posso ajudar com informações detalhadas sobre este tópico. \n\n**Recursos disponíveis:**\n- Pesquisa web automática\n- Análise de imagens\n- Ambiente de simulação e testes\n- Integração com Ollama local\n\nPrecisa de uma pesquisa específica, análise de imagem ou teste de projeto?`;
     }
     
     const newMessage = {
@@ -227,6 +233,15 @@ const ChatInterface = ({
           <Button
             size="sm"
             variant="outline"
+            onClick={() => setShowSimulation(true)}
+            className="w-10 h-10 p-0"
+            title="Ambiente de Simulação"
+          >
+            <TestTube className="w-4 h-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => setDarkMode(!darkMode)}
             className="w-10 h-10 p-0"
           >
@@ -259,6 +274,9 @@ const ChatInterface = ({
             <p className="text-slate-500 dark:text-slate-400">
               Escolha uma conversa ou crie uma nova
             </p>
+            <p className="text-sm text-slate-400 dark:text-slate-500 mt-2">
+              Com ambiente de simulação e testes integrado
+            </p>
           </div>
         </div>
 
@@ -273,6 +291,11 @@ const ChatInterface = ({
           setTtsEnabled={setTtsEnabled}
           ttsSettings={ttsSettings}
           setTtsSettings={setTtsSettings}
+        />
+
+        <SimulationEnvironment
+          isOpen={showSimulation}
+          onClose={() => setShowSimulation(false)}
         />
       </div>
     );
@@ -301,11 +324,24 @@ const ChatInterface = ({
                   ))}
                 </div>
               )}
+              <Badge variant="outline" className="text-xs">
+                <TestTube className="w-3 h-3 mr-1" />
+                Simulação
+              </Badge>
             </div>
           </div>
 
           {/* Header Controls */}
           <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowSimulation(true)}
+              className="w-9 h-9 p-0"
+              title="Ambiente de Simulação"
+            >
+              <TestTube className="w-4 h-4" />
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -578,6 +614,12 @@ const ChatInterface = ({
         setTtsEnabled={setTtsEnabled}
         ttsSettings={ttsSettings}
         setTtsSettings={setTtsSettings}
+      />
+
+      {/* Simulation Environment */}
+      <SimulationEnvironment
+        isOpen={showSimulation}
+        onClose={() => setShowSimulation(false)}
       />
     </div>
   );
