@@ -455,7 +455,7 @@ const ChatInterface = ({
 
       {/* Enhanced Input Area */}
       <div className="border-t bg-white dark:bg-slate-800 p-6">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-2xl mx-auto">
           {/* Attached Files */}
           {attachedFiles.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
