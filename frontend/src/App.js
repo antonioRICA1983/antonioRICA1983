@@ -1031,11 +1031,34 @@ function AdminPage() {
                           placeholder="Nosso Catálogo"
                         />
                       </div>
+                      <div className="form-group">
+                        <Label>Endereço da Loja</Label>
+                        <Input
+                          value={settings.store_address || ''}
+                          onChange={(e) => setSettings(prev => ({...prev, store_address: e.target.value}))}
+                          placeholder="Rua Exemplo, 123 - Centro, Cidade - Estado"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>Telefone da Loja</Label>
+                        <Input
+                          value={settings.store_phone || ''}
+                          onChange={(e) => setSettings(prev => ({...prev, store_phone: e.target.value}))}
+                          placeholder="(11) 99999-9999"
+                        />
+                      </div>
+                      <div className="form-group switch-group">
+                        <Label>Mostrar Quantidade de Produtos nas Categorias</Label>
+                        <Switch
+                          checked={settings.show_product_count || false}
+                          onCheckedChange={(checked) => setSettings(prev => ({...prev, show_product_count: checked}))}
+                        />
+                      </div>
                       <Button 
                         onClick={() => handleSocialSettingsUpdate()}
                         className="save-btn"
                       >
-                        Salvar Textos
+                        Salvar Configurações
                       </Button>
                     </div>
                   </CardContent>
