@@ -112,6 +112,9 @@ async def init_database():
             "facebook_url": "https://facebook.com/bemmequer",
             "twitter_url": "https://twitter.com/bemmequer",
             "youtube_url": "https://youtube.com/bemmequer",
+            "store_address": "",
+            "store_phone": "",
+            "show_product_count": False,
             "created_at": datetime.now().isoformat()
         })
 
