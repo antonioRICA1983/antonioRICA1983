@@ -51,17 +51,23 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(212, 175, 55, 0.2);
   border-radius: 20px;
   padding: 8px 16px;
   z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .music-control-btn {
   color: #d4af37;
   border: none;
+  min-width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .music-control-btn:hover {
@@ -84,6 +90,20 @@ body {
   background: #d4af37;
   border-radius: 50%;
   cursor: pointer;
+}
+
+.track-info {
+  display: flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.track-counter {
+  color: #d4af37;
+  font-size: 0.8rem;
+  font-weight: 500;
+  min-width: 30px;
+  text-align: center;
 }
 
 /* Social Media Links */
