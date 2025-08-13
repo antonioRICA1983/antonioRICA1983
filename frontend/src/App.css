@@ -1051,6 +1051,10 @@ body {
     text-align: center;
   }
   
+  .footer-logo {
+    align-items: center;
+  }
+  
   .music-controls {
     top: 10px;
     right: 10px;
