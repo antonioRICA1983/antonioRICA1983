@@ -34,7 +34,10 @@ import {
   Twitter,
   Youtube,
   Share2,
-  ExternalLink
+  ExternalLink,
+  SkipForward,
+  SkipBack,
+  Music
 } from 'lucide-react';
 import './App.css';
 
