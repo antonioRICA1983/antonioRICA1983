@@ -346,7 +346,7 @@ const ChatInterface = ({
 
       {/* Messages */}
       <ScrollArea className="flex-1 p-6">
-        <div className="space-y-6 max-w-4xl mx-auto">
+        <div className="space-y-6 max-w-2xl mx-auto">
           {messages.map((msg) => (
             <div 
               key={msg.id} 
