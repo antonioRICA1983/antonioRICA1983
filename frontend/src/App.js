@@ -1315,14 +1315,14 @@ function AdminPage() {
 }
 
 function App() {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<PublicPage />} />
-        <Route path="/admin.html" element={<AdminPage />} />
-      </Routes>
-    </Router>
-  );
+  const location = useLocation();
+  
+  // Determine which page to show based on pathname
+  if (location.pathname === '/admin.html' || location.pathname === '/admin') {
+    return <AdminPage />;
+  }
+  
+  return <PublicPage />;
 }
 
 export default App;
