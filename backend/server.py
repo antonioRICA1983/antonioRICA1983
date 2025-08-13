@@ -40,6 +40,7 @@ db = client[DB_NAME]
 products_collection = db.products
 settings_collection = db.settings
 admin_collection = db.admin
+social_posts_collection = db.social_posts
 
 # Create uploads directory
 UPLOAD_DIR = Path("uploads")
@@ -66,9 +67,22 @@ class Settings(BaseModel):
     welcome_text: str = "Bem-vindas à Bem m'Quer Moda Feminina"
     catalog_title: str = "Nosso Catálogo"
     music_playlist: List[str] = []
+    instagram_url: Optional[str] = None
+    facebook_url: Optional[str] = None
+    twitter_url: Optional[str] = None
+    youtube_url: Optional[str] = None
 
 class AdminAuth(BaseModel):
     password: str
+
+class SocialPost(BaseModel):
+    id: Optional[str] = None
+    platform: str  # 'instagram', 'facebook', 'twitter'
+    message: str
+    product_id: Optional[str] = None
+    image_url: Optional[str] = None
+    video_url: Optional[str] = None
+    created_at: Optional[str] = None
 
 # Initialize default admin password and settings
 async def init_database():
@@ -91,6 +105,10 @@ async def init_database():
             "welcome_text": "Bem-vindas à Bem m'Quer Moda Feminina",
             "catalog_title": "Nosso Catálogo",
             "music_playlist": [],
+            "instagram_url": "https://instagram.com/bemmequer",
+            "facebook_url": "https://facebook.com/bemmequer",
+            "twitter_url": "https://twitter.com/bemmequer",
+            "youtube_url": "https://youtube.com/bemmequer",
             "created_at": datetime.now().isoformat()
         })
 
@@ -129,7 +147,11 @@ async def get_settings():
         "music_enabled": True,
         "welcome_text": "Bem-vindas à Bem m'Quer Moda Feminina",
         "catalog_title": "Nosso Catálogo",
-        "music_playlist": []
+        "music_playlist": [],
+        "instagram_url": "https://instagram.com/bemmequer",
+        "facebook_url": "https://facebook.com/bemmequer",
+        "twitter_url": "https://twitter.com/bemmequer",
+        "youtube_url": "https://youtube.com/bemmequer"
     }
 
 # Admin authentication
@@ -325,6 +347,95 @@ async def update_admin_password(
     )
     
     return {"message": "Password updated successfully"}
+
+# Social Media Posts endpoints
+@app.post("/api/admin/social-post")
+async def create_social_post(
+    platform: str = Form(...),
+    message: str = Form(...),
+    product_id: Optional[str] = Form(None),
+    image: Optional[UploadFile] = File(None),
+    video: Optional[UploadFile] = File(None),
+    authorized: bool = Depends(verify_admin_token)
+):
+    post_id = str(uuid.uuid4())
+    image_url = None
+    video_url = None
+    
+    # Handle image upload
+    if image and image.filename:
+        file_extension = image.filename.split(".")[-1]
+        filename = f"social_{post_id}_img_{uuid.uuid4().hex[:8]}.{file_extension}"
+        file_path = UPLOAD_DIR / filename
+        
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(image.file, buffer)
+        
+        image_url = f"/uploads/{filename}"
+    
+    # Handle video upload
+    if video and video.filename:
+        file_extension = video.filename.split(".")[-1]
+        filename = f"social_{post_id}_vid_{uuid.uuid4().hex[:8]}.{file_extension}"
+        file_path = UPLOAD_DIR / filename
+        
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(video.file, buffer)
+        
+        video_url = f"/uploads/{filename}"
+    
+    # Get product info if specified
+    product_info = None
+    if product_id:
+        product = products_collection.find_one({"id": product_id})
+        if product:
+            product_info = {
+                "name": product["name"],
+                "description": product["description"],
+                "price": product.get("price")
+            }
+    
+    post_data = {
+        "id": post_id,
+        "platform": platform,
+        "message": message,
+        "product_id": product_id,
+        "product_info": product_info,
+        "image_url": image_url,
+        "video_url": video_url,
+        "created_at": datetime.now().isoformat()
+    }
+    
+    social_posts_collection.insert_one(post_data)
+    post_data["_id"] = str(post_data["_id"]) if "_id" in post_data else None
+    
+    # Create a shareable link or file for mobile app integration
+    share_text = f"{message}"
+    if product_info:
+        share_text += f"\n\n{product_info['name']}"
+        if product_info.get('price'):
+            share_text += f" - R$ {product_info['price']:.2f}"
+    
+    # Return post data with share information
+    return {
+        **post_data,
+        "share_text": share_text,
+        "share_instructions": f"Post criado para {platform}. Você pode copiar o texto e usar a mídia para publicar manualmente no aplicativo."
+    }
+
+@app.get("/api/admin/social-posts")
+async def get_social_posts(authorized: bool = Depends(verify_admin_token)):
+    posts = list(social_posts_collection.find({}))
+    for post in posts:
+        post["_id"] = str(post["_id"])
+    return posts
+
+@app.delete("/api/admin/social-posts/{post_id}")
+async def delete_social_post(post_id: str, authorized: bool = Depends(verify_admin_token)):
+    result = social_posts_collection.delete_one({"id": post_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return {"message": "Post deleted successfully"}
 
 if __name__ == "__main__":
     import uvicorn

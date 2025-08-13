@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
 import { Button } from './components/ui/button';
@@ -27,36 +28,27 @@ import {
   Heart,
   Star,
   ShoppingBag,
-  Sparkles
+  Sparkles,
+  Facebook,
+  Instagram,
+  Twitter,
+  Youtube,
+  Share2,
+  ExternalLink
 } from 'lucide-react';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
-function App() {
+// Componente da página pública
+function PublicPage() {
   const [products, setProducts] = useState([]);
   const [settings, setSettings] = useState({});
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminPassword, setAdminPassword] = useState('');
-  const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.5);
   const [currentTrack, setCurrentTrack] = useState(0);
-  const [showProductForm, setShowProductForm] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
   const audioRef = useRef(null);
-
-  // Product form state
-  const [productForm, setProductForm] = useState({
-    name: '',
-    description: '',
-    category: 'roupas',
-    price: '',
-    featured: false,
-    images: [],
-    videos: []
-  });
 
   useEffect(() => {
     fetchProducts();
@@ -85,29 +77,6 @@ function App() {
     } catch (error) {
       console.error('Error fetching settings:', error);
     }
-  };
-
-  const handleAdminLogin = async () => {
-    try {
-      const response = await axios.post(`${BACKEND_URL}/api/admin/login`, {
-        password: adminPassword
-      });
-      
-      if (response.data.success) {
-        setIsAdmin(true);
-        setShowAdminLogin(false);
-        localStorage.setItem('admin_token', response.data.token);
-        toast.success('Login realizado com sucesso!');
-      }
-    } catch (error) {
-      toast.error('Senha incorreta!');
-    }
-  };
-
-  const handleAdminLogout = () => {
-    setIsAdmin(false);
-    localStorage.removeItem('admin_token');
-    toast.success('Logout realizado com sucesso!');
   };
 
   const playBackgroundMusic = () => {
@@ -144,6 +113,351 @@ function App() {
     if (audioRef.current) {
       audioRef.current.volume = newVolume;
     }
+  };
+
+  const featuredProducts = products.filter(p => p.featured);
+  const categoryProducts = {
+    roupas: products.filter(p => p.category === 'roupas'),
+    acessorios: products.filter(p => p.category === 'acessorios'),
+    conjuntos: products.filter(p => p.category === 'conjuntos')
+  };
+
+  // Links das redes sociais (configuráveis via admin)
+  const socialLinks = {
+    instagram: settings.instagram_url || 'https://instagram.com/bemmequer',
+    facebook: settings.facebook_url || 'https://facebook.com/bemmequer',
+    twitter: settings.twitter_url || 'https://twitter.com/bemmequer',
+    youtube: settings.youtube_url || 'https://youtube.com/bemmequer'
+  };
+
+  return (
+    <div className="app">
+      {/* Background Music */}
+      <audio
+        ref={audioRef}
+        loop
+        onEnded={() => {
+          const nextTrack = (currentTrack + 1) % (settings.music_playlist?.length || 1);
+          setCurrentTrack(nextTrack);
+          playBackgroundMusic();
+        }}
+      />
+
+      {/* Music Controls */}
+      {settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0 && (
+        <div className="music-controls">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleMusic}
+            className="music-control-btn"
+          >
+            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleMute}
+            className="music-control-btn"
+          >
+            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </Button>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.1"
+            value={volume}
+            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+            className="volume-slider"
+          />
+        </div>
+      )}
+
+      {/* Social Media Links */}
+      <div className="social-links">
+        <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer" className="social-link">
+          <Instagram size={20} />
+        </a>
+        <a href={socialLinks.facebook} target="_blank" rel="noopener noreferrer" className="social-link">
+          <Facebook size={20} />
+        </a>
+        <a href={socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="social-link">
+          <Twitter size={20} />
+        </a>
+        <a href={socialLinks.youtube} target="_blank" rel="noopener noreferrer" className="social-link">
+          <Youtube size={20} />
+        </a>
+      </div>
+
+      {/* Header */}
+      <header className="header">
+        <div className="container">
+          <div className="logo-container-centered">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
+              alt="Bem m'Quer Moda Feminina" 
+              className="logo-centered"
+            />
+          </div>
+          <div className="welcome-text">
+            <h1>{settings.welcome_text || "Bem-vindas à Bem m'Quer Moda Feminina"}</h1>
+            <p>Elegância e sofisticação em cada peça</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Featured Products */}
+      {featuredProducts.length > 0 && (
+        <section className="featured-section">
+          <div className="container">
+            <h2 className="section-title">
+              <Star className="title-icon" />
+              Produtos em Destaque
+            </h2>
+            <div className="products-grid featured-grid">
+              {featuredProducts.map(product => (
+                <Card key={product.id} className="product-card featured-card">
+                  <div className="product-media">
+                    {product.images.length > 0 && (
+                      <img 
+                        src={`${BACKEND_URL}${product.images[0]}`} 
+                        alt={product.name}
+                        className="product-image"
+                      />
+                    )}
+                    {product.videos.length > 0 && (
+                      <video 
+                        src={`${BACKEND_URL}${product.videos[0]}`}
+                        className="product-video"
+                        controls
+                        muted
+                        loop
+                      />
+                    )}
+                    <div className="featured-badge">
+                      <Sparkles size={14} />
+                      Destaque
+                    </div>
+                  </div>
+                  <CardContent className="product-content">
+                    <h3 className="product-name">{product.name}</h3>
+                    <p className="product-description">{product.description}</p>
+                    {product.price && (
+                      <div className="product-price">R$ {product.price.toFixed(2)}</div>
+                    )}
+                    <Badge variant="secondary" className="category-badge">
+                      {product.category}
+                    </Badge>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Catalog */}
+      <main className="main-content">
+        <div className="container">
+          <h2 className="section-title-spaced">
+            <ShoppingBag className="title-icon" />
+            {settings.catalog_title || "Nosso Catálogo"}
+          </h2>
+
+          <Tabs defaultValue="roupas" className="catalog-tabs">
+            <TabsList className="categories-tabs">
+              <TabsTrigger value="roupas" className="category-tab">
+                Roupas
+                {categoryProducts.roupas.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.roupas.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="acessorios" className="category-tab">
+                Acessórios
+                {categoryProducts.acessorios.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.acessorios.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="conjuntos" className="category-tab">
+                Conjuntos
+                {categoryProducts.conjuntos.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.conjuntos.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+
+            {Object.entries(categoryProducts).map(([category, categoryItems]) => (
+              <TabsContent key={category} value={category} className="category-content">
+                {categoryItems.length > 0 ? (
+                  <div className="products-grid">
+                    {categoryItems.map(product => (
+                      <Card key={product.id} className="product-card">
+                        <div className="product-media">
+                          {product.images.length > 0 && (
+                            <img 
+                              src={`${BACKEND_URL}${product.images[0]}`} 
+                              alt={product.name}
+                              className="product-image"
+                            />
+                          )}
+                          {product.videos.length > 0 && (
+                            <video 
+                              src={`${BACKEND_URL}${product.videos[0]}`}
+                              className="product-video"
+                              controls
+                              muted
+                              loop
+                            />
+                          )}
+                        </div>
+                        <CardContent className="product-content">
+                          <h3 className="product-name">{product.name}</h3>
+                          <p className="product-description">{product.description}</p>
+                          {product.price && (
+                            <div className="product-price">R$ {product.price.toFixed(2)}</div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-category">
+                    <Heart size={48} className="empty-icon" />
+                    <h3>Nenhum produto nesta categoria ainda</h3>
+                    <p>Em breve teremos lindas peças para você!</p>
+                  </div>
+                )}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container">
+          <div className="footer-content">
+            <div className="footer-logo">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
+                alt="Bem m'Quer" 
+                className="footer-logo-img"
+              />
+            </div>
+            <div className="footer-info">
+              <p>© 2024 Bem m'Quer Moda Feminina</p>
+              <p>Elegância e sofisticação em cada peça</p>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// Componente da página administrativa
+function AdminPage() {
+  const [products, setProducts] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [showSocialPostForm, setShowSocialPostForm] = useState(false);
+
+  // Product form state
+  const [productForm, setProductForm] = useState({
+    name: '',
+    description: '',
+    category: 'roupas',
+    price: '',
+    featured: false,
+    images: [],
+    videos: []
+  });
+
+  // Social media form state
+  const [socialForm, setSocialForm] = useState({
+    platform: 'instagram',
+    message: '',
+    image: null,
+    video: null,
+    product_id: ''
+  });
+
+  // Social media settings
+  const [socialSettings, setSocialSettings] = useState({
+    instagram_url: '',
+    facebook_url: '',
+    twitter_url: '',
+    youtube_url: ''
+  });
+
+  useEffect(() => {
+    const token = localStorage.getItem('admin_token');
+    if (token) {
+      setIsAdmin(true);
+      fetchProducts();
+      fetchSettings();
+    }
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      const response = await axios.get(`${BACKEND_URL}/api/admin/products`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setProducts(response.data);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    }
+  };
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${BACKEND_URL}/api/settings`);
+      setSettings(response.data);
+      setSocialSettings({
+        instagram_url: response.data.instagram_url || '',
+        facebook_url: response.data.facebook_url || '',
+        twitter_url: response.data.twitter_url || '',
+        youtube_url: response.data.youtube_url || ''
+      });
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    }
+  };
+
+  const handleAdminLogin = async () => {
+    try {
+      const response = await axios.post(`${BACKEND_URL}/api/admin/login`, {
+        password: adminPassword
+      });
+      
+      if (response.data.success) {
+        setIsAdmin(true);
+        localStorage.setItem('admin_token', response.data.token);
+        toast.success('Login realizado com sucesso!');
+        fetchProducts();
+        fetchSettings();
+      }
+    } catch (error) {
+      toast.error('Senha incorreta!');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    localStorage.removeItem('admin_token');
+    toast.success('Logout realizado com sucesso!');
   };
 
   const handleProductSubmit = async (e) => {
@@ -216,101 +530,84 @@ function App() {
     }
   };
 
-  const openCameraForImage = () => {
+  const handleSocialPost = async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    formData.append('platform', socialForm.platform);
+    formData.append('message', socialForm.message);
+    formData.append('product_id', socialForm.product_id);
+    
+    if (socialForm.image) formData.append('image', socialForm.image);
+    if (socialForm.video) formData.append('video', socialForm.video);
+
+    try {
+      const token = localStorage.getItem('admin_token');
+      await axios.post(`${BACKEND_URL}/api/admin/social-post`, formData, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      toast.success('Post criado com sucesso! Abra o aplicativo da rede social para publicar.');
+      setShowSocialPostForm(false);
+      setSocialForm({
+        platform: 'instagram',
+        message: '',
+        image: null,
+        video: null,
+        product_id: ''
+      });
+    } catch (error) {
+      toast.error('Erro ao criar post!');
+    }
+  };
+
+  const handleSocialSettingsUpdate = async () => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      await axios.put(`${BACKEND_URL}/api/admin/settings`, {
+        ...settings,
+        ...socialSettings
+      }, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      toast.success('Links das redes sociais atualizados!');
+    } catch (error) {
+      toast.error('Erro ao atualizar configurações!');
+    }
+  };
+
+  const openCameraForMedia = (type) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = type === 'image' ? 'image/*' : 'video/*';
     input.capture = 'environment';
     input.onchange = (e) => {
       const files = Array.from(e.target.files);
-      setProductForm(prev => ({
-        ...prev,
-        images: [...prev.images, ...files]
-      }));
+      if (type === 'image') {
+        setProductForm(prev => ({...prev, images: [...prev.images, ...files]}));
+      } else {
+        setProductForm(prev => ({...prev, videos: [...prev.videos, ...files]}));
+      }
     };
     input.click();
   };
 
-  const openCameraForVideo = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'video/*';
-    input.capture = 'environment';
-    input.onchange = (e) => {
-      const files = Array.from(e.target.files);
-      setProductForm(prev => ({
-        ...prev,
-        videos: [...prev.videos, ...files]
-      }));
-    };
-    input.click();
-  };
-
-  const featuredProducts = products.filter(p => p.featured);
-  const categoryProducts = {
-    roupas: products.filter(p => p.category === 'roupas'),
-    acessorios: products.filter(p => p.category === 'acessorios'),
-    conjuntos: products.filter(p => p.category === 'conjuntos')
-  };
-
-  return (
-    <div className="app">
-      {/* Background Music */}
-      <audio
-        ref={audioRef}
-        loop
-        onEnded={() => {
-          const nextTrack = (currentTrack + 1) % (settings.music_playlist?.length || 1);
-          setCurrentTrack(nextTrack);
-          playBackgroundMusic();
-        }}
-      />
-
-      {/* Music Controls */}
-      {settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0 && (
-        <div className="music-controls">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleMusic}
-            className="music-control-btn"
-          >
-            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleMute}
-            className="music-control-btn"
-          >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </Button>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.1"
-            value={volume}
-            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-            className="volume-slider"
-          />
-        </div>
-      )}
-
-      {/* Admin Controls */}
-      <div className="admin-controls">
-        {!isAdmin ? (
-          <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="admin-btn">
-                <Settings size={16} />
-                Admin
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="admin-dialog">
-              <DialogHeader>
-                <DialogTitle>Login Administrativo</DialogTitle>
-              </DialogHeader>
+  if (!isAdmin) {
+    return (
+      <div className="admin-login-page">
+        <div className="admin-login-container">
+          <Card className="admin-login-card">
+            <CardHeader>
+              <CardTitle className="admin-login-title">
+                <Settings size={24} />
+                Área Administrativa
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
               <div className="admin-login-form">
                 <Input
                   type="password"
@@ -324,10 +621,29 @@ function App() {
                   Entrar
                 </Button>
               </div>
-            </DialogContent>
-          </Dialog>
-        ) : (
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-page">
+      <div className="admin-header">
+        <div className="container">
+          <h1 className="admin-title">
+            <Settings size={24} />
+            Painel Administrativo - Bem m'Quer
+          </h1>
           <div className="admin-actions">
+            <Button
+              onClick={() => setShowSocialPostForm(true)}
+              className="social-post-btn"
+            >
+              <Share2 size={16} />
+              Postar em Redes Sociais
+            </Button>
             <Button
               onClick={() => {
                 setShowProductForm(true);
@@ -343,68 +659,54 @@ function App() {
               Sair
             </Button>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Header */}
-      <header className="header">
+      <div className="admin-content">
         <div className="container">
-          <div className="logo-container">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
-              alt="Bem m'Quer Moda Feminina" 
-              className="logo"
-            />
-          </div>
-          <div className="welcome-text">
-            <h1>{settings.welcome_text || "Bem-vindas à Bem m'Quer Moda Feminina"}</h1>
-            <p>Elegância e sofisticação em cada peça</p>
-          </div>
-        </div>
-      </header>
+          <Tabs defaultValue="products" className="admin-tabs">
+            <TabsList className="admin-tab-list">
+              <TabsTrigger value="products">Produtos ({products.length})</TabsTrigger>
+              <TabsTrigger value="social">Redes Sociais</TabsTrigger>
+              <TabsTrigger value="settings">Configurações</TabsTrigger>
+            </TabsList>
 
-      {/* Featured Products */}
-      {featuredProducts.length > 0 && (
-        <section className="featured-section">
-          <div className="container">
-            <h2 className="section-title">
-              <Star className="title-icon" />
-              Produtos em Destaque
-            </h2>
-            <div className="products-grid featured-grid">
-              {featuredProducts.map(product => (
-                <Card key={product.id} className="product-card featured-card">
-                  <div className="product-media">
-                    {product.images.length > 0 && (
-                      <img 
-                        src={`${BACKEND_URL}${product.images[0]}`} 
-                        alt={product.name}
-                        className="product-image"
-                      />
-                    )}
-                    {product.videos.length > 0 && (
-                      <video 
-                        src={`${BACKEND_URL}${product.videos[0]}`}
-                        className="product-video"
-                        controls
-                        muted
-                      />
-                    )}
-                    <div className="featured-badge">
-                      <Sparkles size={14} />
-                      Destaque
+            <TabsContent value="products" className="admin-tab-content">
+              <div className="products-admin-grid">
+                {products.map(product => (
+                  <Card key={product.id} className="admin-product-card">
+                    <div className="product-media">
+                      {product.images.length > 0 && (
+                        <img 
+                          src={`${BACKEND_URL}${product.images[0]}`} 
+                          alt={product.name}
+                          className="product-image"
+                        />
+                      )}
+                      {product.videos.length > 0 && (
+                        <video 
+                          src={`${BACKEND_URL}${product.videos[0]}`}
+                          className="product-video"
+                          controls
+                          muted
+                        />
+                      )}
+                      {product.featured && (
+                        <div className="featured-badge">
+                          <Star size={14} />
+                          Destaque
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <CardContent className="product-content">
-                    <h3 className="product-name">{product.name}</h3>
-                    <p className="product-description">{product.description}</p>
-                    {product.price && (
-                      <div className="product-price">R$ {product.price.toFixed(2)}</div>
-                    )}
-                    <Badge variant="secondary" className="category-badge">
-                      {product.category}
-                    </Badge>
-                    {isAdmin && (
+                    <CardContent className="admin-product-content">
+                      <h3 className="product-name">{product.name}</h3>
+                      <p className="product-description">{product.description}</p>
+                      {product.price && (
+                        <div className="product-price">R$ {product.price.toFixed(2)}</div>
+                      )}
+                      <Badge variant="secondary" className="category-badge">
+                        {product.category}
+                      </Badge>
                       <div className="admin-product-actions">
                         <Button 
                           size="sm" 
@@ -433,126 +735,76 @@ function App() {
                           <Trash2 size={14} />
                         </Button>
                       </div>
-                    )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="social" className="admin-tab-content">
+              <div className="social-settings">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Links das Redes Sociais</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="social-links-form">
+                      <div className="form-group">
+                        <Label>Instagram</Label>
+                        <Input
+                          value={socialSettings.instagram_url}
+                          onChange={(e) => setSocialSettings(prev => ({...prev, instagram_url: e.target.value}))}
+                          placeholder="https://instagram.com/bemmequer"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>Facebook</Label>
+                        <Input
+                          value={socialSettings.facebook_url}
+                          onChange={(e) => setSocialSettings(prev => ({...prev, facebook_url: e.target.value}))}
+                          placeholder="https://facebook.com/bemmequer"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>Twitter</Label>
+                        <Input
+                          value={socialSettings.twitter_url}
+                          onChange={(e) => setSocialSettings(prev => ({...prev, twitter_url: e.target.value}))}
+                          placeholder="https://twitter.com/bemmequer"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>YouTube</Label>
+                        <Input
+                          value={socialSettings.youtube_url}
+                          onChange={(e) => setSocialSettings(prev => ({...prev, youtube_url: e.target.value}))}
+                          placeholder="https://youtube.com/bemmequer"
+                        />
+                      </div>
+                      <Button onClick={handleSocialSettingsUpdate} className="save-btn">
+                        Salvar Links
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+              </div>
+            </TabsContent>
 
-      {/* Catalog */}
-      <main className="main-content">
-        <div className="container">
-          <h2 className="section-title">
-            <ShoppingBag className="title-icon" />
-            {settings.catalog_title || "Nosso Catálogo"}
-          </h2>
-
-          <Tabs defaultValue="roupas" className="catalog-tabs">
-            <TabsList className="categories-tabs">
-              <TabsTrigger value="roupas" className="category-tab">
-                Roupas
-                {categoryProducts.roupas.length > 0 && (
-                  <Badge variant="secondary" className="count-badge">
-                    {categoryProducts.roupas.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="acessorios" className="category-tab">
-                Acessórios
-                {categoryProducts.acessorios.length > 0 && (
-                  <Badge variant="secondary" className="count-badge">
-                    {categoryProducts.acessorios.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="conjuntos" className="category-tab">
-                Conjuntos
-                {categoryProducts.conjuntos.length > 0 && (
-                  <Badge variant="secondary" className="count-badge">
-                    {categoryProducts.conjuntos.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
-
-            {Object.entries(categoryProducts).map(([category, categoryItems]) => (
-              <TabsContent key={category} value={category} className="category-content">
-                {categoryItems.length > 0 ? (
-                  <div className="products-grid">
-                    {categoryItems.map(product => (
-                      <Card key={product.id} className="product-card">
-                        <div className="product-media">
-                          {product.images.length > 0 && (
-                            <img 
-                              src={`${BACKEND_URL}${product.images[0]}`} 
-                              alt={product.name}
-                              className="product-image"
-                            />
-                          )}
-                          {product.videos.length > 0 && (
-                            <video 
-                              src={`${BACKEND_URL}${product.videos[0]}`}
-                              className="product-video"
-                              controls
-                              muted
-                            />
-                          )}
-                        </div>
-                        <CardContent className="product-content">
-                          <h3 className="product-name">{product.name}</h3>
-                          <p className="product-description">{product.description}</p>
-                          {product.price && (
-                            <div className="product-price">R$ {product.price.toFixed(2)}</div>
-                          )}
-                          {isAdmin && (
-                            <div className="admin-product-actions">
-                              <Button 
-                                size="sm" 
-                                variant="ghost"
-                                onClick={() => {
-                                  setEditingProduct(product);
-                                  setProductForm({
-                                    name: product.name,
-                                    description: product.description,
-                                    category: product.category,
-                                    price: product.price?.toString() || '',
-                                    featured: product.featured,
-                                    images: [],
-                                    videos: []
-                                  });
-                                  setShowProductForm(true);
-                                }}
-                              >
-                                <Edit size={14} />
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="ghost"
-                                onClick={() => handleDeleteProduct(product.id)}
-                              >
-                                <Trash2 size={14} />
-                              </Button>
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="empty-category">
-                    <Heart size={48} className="empty-icon" />
-                    <h3>Nenhum produto nesta categoria ainda</h3>
-                    <p>Em breve teremos lindas peças para você!</p>
-                  </div>
-                )}
-              </TabsContent>
-            ))}
+            <TabsContent value="settings" className="admin-tab-content">
+              <div className="settings-grid">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Configurações Gerais</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p>Configurações de música, textos e outras opções do site.</p>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
           </Tabs>
         </div>
-      </main>
+      </div>
 
       {/* Product Form Dialog */}
       <Dialog open={showProductForm} onOpenChange={setShowProductForm}>
@@ -625,7 +877,7 @@ function App() {
             
             <div className="media-section">
               <div className="media-group">
-                <Label>Imagens</Label>
+                <Label>Mídia (Imagens ou Vídeos)</Label>
                 <div className="media-actions">
                   <Button
                     type="button"
@@ -633,73 +885,51 @@ function App() {
                     onClick={() => {
                       const input = document.createElement('input');
                       input.type = 'file';
-                      input.accept = 'image/*';
+                      input.accept = 'image/*,video/*';
                       input.multiple = true;
                       input.onchange = (e) => {
                         const files = Array.from(e.target.files);
-                        setProductForm(prev => ({...prev, images: [...prev.images, ...files]}));
+                        files.forEach(file => {
+                          if (file.type.startsWith('image/')) {
+                            setProductForm(prev => ({...prev, images: [...prev.images, file]}));
+                          } else if (file.type.startsWith('video/')) {
+                            setProductForm(prev => ({...prev, videos: [...prev.videos, file]}));
+                          }
+                        });
                       };
                       input.click();
                     }}
                   >
                     <Upload size={16} />
-                    Escolher Imagens
+                    Escolher Mídia
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={openCameraForImage}
+                    onClick={() => openCameraForMedia('image')}
                   >
                     <Camera size={16} />
-                    Câmera
+                    Foto
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => openCameraForMedia('video')}
+                  >
+                    <Camera size={16} />
+                    Vídeo
                   </Button>
                 </div>
-                {productForm.images.length > 0 && (
+                {(productForm.images.length > 0 || productForm.videos.length > 0) && (
                   <div className="selected-files">
                     {productForm.images.map((file, index) => (
-                      <Badge key={index} variant="secondary">
-                        {file.name}
+                      <Badge key={`img-${index}`} variant="secondary">
+                        📷 {file.name}
                       </Badge>
                     ))}
-                  </div>
-                )}
-              </div>
-              
-              <div className="media-group">
-                <Label>Vídeos</Label>
-                <div className="media-actions">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      const input = document.createElement('input');
-                      input.type = 'file';
-                      input.accept = 'video/*';
-                      input.multiple = true;
-                      input.onchange = (e) => {
-                        const files = Array.from(e.target.files);
-                        setProductForm(prev => ({...prev, videos: [...prev.videos, ...files]}));
-                      };
-                      input.click();
-                    }}
-                  >
-                    <Upload size={16} />
-                    Escolher Vídeos
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={openCameraForVideo}
-                  >
-                    <Camera size={16} />
-                    Câmera
-                  </Button>
-                </div>
-                {productForm.videos.length > 0 && (
-                  <div className="selected-files">
                     {productForm.videos.map((file, index) => (
-                      <Badge key={index} variant="secondary">
-                        {file.name}
+                      <Badge key={`vid-${index}`} variant="secondary">
+                        🎥 {file.name}
                       </Badge>
                     ))}
                   </div>
@@ -719,25 +949,151 @@ function App() {
         </DialogContent>
       </Dialog>
 
-      {/* Footer */}
-      <footer className="footer">
-        <div className="container">
-          <div className="footer-content">
-            <div className="footer-logo">
-              <img 
-                src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
-                alt="Bem m'Quer" 
-                className="footer-logo-img"
+      {/* Social Post Form Dialog */}
+      <Dialog open={showSocialPostForm} onOpenChange={setShowSocialPostForm}>
+        <DialogContent className="social-form-dialog">
+          <DialogHeader>
+            <DialogTitle>Criar Post para Redes Sociais</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSocialPost} className="social-form">
+            <div className="form-group">
+              <Label>Rede Social</Label>
+              <Select 
+                value={socialForm.platform} 
+                onValueChange={(value) => setSocialForm(prev => ({...prev, platform: value}))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="instagram">Instagram</SelectItem>
+                  <SelectItem value="facebook">Facebook</SelectItem>
+                  <SelectItem value="twitter">Twitter</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="form-group">
+              <Label>Produto (opcional)</Label>
+              <Select 
+                value={socialForm.product_id} 
+                onValueChange={(value) => setSocialForm(prev => ({...prev, product_id: value}))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione um produto" />
+                </SelectTrigger>
+                <SelectContent>
+                  {products.map(product => (
+                    <SelectItem key={product.id} value={product.id}>
+                      {product.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="form-group">
+              <Label>Mensagem</Label>
+              <Textarea
+                value={socialForm.message}
+                onChange={(e) => setSocialForm(prev => ({...prev, message: e.target.value}))}
+                rows={4}
+                placeholder="Digite sua mensagem para o post..."
+                required
               />
             </div>
-            <div className="footer-info">
-              <p>© 2024 Bem m'Quer Moda Feminina</p>
-              <p>Elegância e sofisticação em cada peça</p>
+            
+            <div className="media-section">
+              <div className="media-group">
+                <Label>Mídia para o Post</Label>
+                <div className="media-actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'image/*';
+                      input.onchange = (e) => {
+                        setSocialForm(prev => ({...prev, image: e.target.files[0]}));
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Upload size={16} />
+                    Escolher Imagem
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'video/*';
+                      input.onchange = (e) => {
+                        setSocialForm(prev => ({...prev, video: e.target.files[0]}));
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Upload size={16} />
+                    Escolher Vídeo
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'image/*';
+                      input.capture = 'environment';
+                      input.onchange = (e) => {
+                        setSocialForm(prev => ({...prev, image: e.target.files[0]}));
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Camera size={16} />
+                    Câmera
+                  </Button>
+                </div>
+                {(socialForm.image || socialForm.video) && (
+                  <div className="selected-files">
+                    {socialForm.image && (
+                      <Badge variant="secondary">📷 {socialForm.image.name}</Badge>
+                    )}
+                    {socialForm.video && (
+                      <Badge variant="secondary">🎥 {socialForm.video.name}</Badge>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      </footer>
+            
+            <div className="form-actions">
+              <Button type="button" variant="outline" onClick={() => setShowSocialPostForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" className="save-btn">
+                <Share2 size={16} />
+                Criar Post
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<PublicPage />} />
+        <Route path="/admin.html" element={<AdminPage />} />
+      </Routes>
+    </Router>
   );
 }
 

@@ -86,52 +86,35 @@ body {
   cursor: pointer;
 }
 
-/* Admin Controls */
-.admin-controls {
+/* Social Media Links */
+.social-links {
   position: fixed;
   top: 20px;
   left: 20px;
+  display: flex;
+  gap: 12px;
   z-index: 1000;
 }
 
-.admin-btn, .logout-btn {
+.social-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 50%;
   color: #d4af37;
+  text-decoration: none;
+  transition: all 0.3s ease;
 }
 
-.admin-btn:hover, .logout-btn:hover {
+.social-link:hover {
   background-color: rgba(212, 175, 55, 0.1);
-}
-
-.admin-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.add-product-btn {
-  background: linear-gradient(135deg, #d4af37, #f4e381);
-  color: #000;
-  border: none;
-  transition: all 0.2s ease;
-}
-
-.add-product-btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
-}
-
-.admin-dialog .admin-login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.login-btn {
-  background: linear-gradient(135deg, #d4af37, #f4e381);
-  color: #000;
-  border: none;
 }
 
 /* Header */
@@ -141,11 +124,14 @@ body {
   position: relative;
 }
 
-.logo-container {
+.logo-container-centered {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 24px;
 }
 
-.logo {
+.logo-centered {
   max-width: 300px;
   height: auto;
   filter: drop-shadow(0 4px 8px rgba(212, 175, 55, 0.3));
@@ -187,6 +173,19 @@ body {
   font-weight: 600;
   color: #d4af37;
   margin-bottom: 40px;
+  text-align: center;
+}
+
+.section-title-spaced {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: #d4af37;
+  margin-bottom: 60px;
   text-align: center;
 }
 
@@ -409,8 +408,166 @@ body {
   color: #cccccc;
 }
 
+/* Admin Page Styles */
+.admin-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+}
+
+.admin-login-container {
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+}
+
+.admin-login-card {
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  backdrop-filter: blur(10px);
+}
+
+.admin-login-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #d4af37;
+  font-family: 'Playfair Display', serif;
+  justify-content: center;
+}
+
+.admin-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-btn, .save-btn {
+  background: linear-gradient(135deg, #d4af37, #f4e381);
+  color: #000;
+  border: none;
+}
+
+.admin-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+}
+
+.admin-header {
+  background: rgba(0, 0, 0, 0.8);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+  padding: 20px 0;
+  backdrop-filter: blur(10px);
+}
+
+.admin-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #d4af37;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  margin-bottom: 0;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.social-post-btn {
+  background: linear-gradient(135deg, #8B5CF6, #A855F7);
+  color: #fff;
+  border: none;
+}
+
+.add-product-btn {
+  background: linear-gradient(135deg, #d4af37, #f4e381);
+  color: #000;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.add-product-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+}
+
+.logout-btn {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  color: #d4af37;
+}
+
+.logout-btn:hover {
+  background-color: rgba(212, 175, 55, 0.1);
+}
+
+.admin-content {
+  padding: 40px 0;
+}
+
+.admin-tabs {
+  margin-top: 20px;
+}
+
+.admin-tab-list {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 40px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  padding: 8px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.1);
+}
+
+.admin-tab-content {
+  margin-top: 30px;
+}
+
+.products-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.admin-product-card {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.admin-product-content {
+  padding: 20px;
+}
+
+.social-settings {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.social-links-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
 /* Product Form Dialog */
-.product-form-dialog {
+.product-form-dialog, .social-form-dialog {
   background: rgba(0, 0, 0, 0.9);
   border: 1px solid rgba(212, 175, 55, 0.3);
   color: #ffffff;
@@ -419,7 +576,7 @@ body {
   overflow-y: auto;
 }
 
-.product-form {
+.product-form, .social-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -481,6 +638,7 @@ body {
 .media-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .media-actions button {
@@ -511,12 +669,6 @@ body {
   justify-content: flex-end;
   padding-top: 20px;
   border-top: 1px solid rgba(212, 175, 55, 0.1);
-}
-
-.save-btn {
-  background: linear-gradient(135deg, #d4af37, #f4e381);
-  color: #000;
-  border: none;
 }
 
 /* Footer */
@@ -561,11 +713,11 @@ body {
     font-size: 2rem;
   }
   
-  .section-title {
+  .section-title, .section-title-spaced {
     font-size: 1.8rem;
   }
   
-  .logo {
+  .logo-centered {
     max-width: 250px;
   }
   
@@ -607,9 +759,25 @@ body {
     padding: 6px 12px;
   }
   
-  .admin-controls {
-    top: 10px;
+  .social-links {
+    top: 70px;
     left: 10px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .social-link {
+    width: 35px;
+    height: 35px;
+  }
+
+  .admin-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .media-actions {
+    justify-content: center;
   }
 }
 
@@ -618,7 +786,7 @@ body {
     font-size: 1.6rem;
   }
   
-  .logo {
+  .logo-centered {
     max-width: 200px;
   }
   
@@ -630,8 +798,8 @@ body {
     flex-direction: column;
   }
   
-  .media-actions {
-    flex-direction: column;
+  .section-title-spaced {
+    margin-bottom: 40px;
   }
 }
 
