@@ -984,10 +984,142 @@ function AdminPage() {
               <div className="settings-grid">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Configurações Gerais</CardTitle>
+                    <CardTitle>Textos da Página</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p>Configurações de música, textos e outras opções do site.</p>
+                    <div className="settings-form">
+                      <div className="form-group">
+                        <Label>Texto de Boas-vindas</Label>
+                        <Input
+                          value={settings.welcome_text || ''}
+                          onChange={(e) => setSettings(prev => ({...prev, welcome_text: e.target.value}))}
+                          placeholder="Bem-vindas à Bem m'Quer Moda Feminina"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>Título do Catálogo</Label>
+                        <Input
+                          value={settings.catalog_title || ''}
+                          onChange={(e) => setSettings(prev => ({...prev, catalog_title: e.target.value}))}
+                          placeholder="Nosso Catálogo"
+                        />
+                      </div>
+                      <Button 
+                        onClick={() => handleSocialSettingsUpdate()}
+                        className="save-btn"
+                      >
+                        Salvar Textos
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Configurações da Senha</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="password-form">
+                      <div className="form-group">
+                        <Label>Senha Atual</Label>
+                        <Input
+                          type="password"
+                          placeholder="Digite a senha atual"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <Label>Nova Senha</Label>
+                        <Input
+                          type="password"
+                          placeholder="Digite a nova senha"
+                        />
+                      </div>
+                      <Button className="save-btn">
+                        Alterar Senha
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="system" className="admin-tab-content">
+              <div className="system-info">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Informações do Sistema</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="system-stats">
+                      <div className="stat-item">
+                        <Label>Total de Produtos</Label>
+                        <div className="stat-value">{products.length}</div>
+                      </div>
+                      <div className="stat-item">
+                        <Label>Produtos em Destaque</Label>
+                        <div className="stat-value">{products.filter(p => p.featured).length}</div>
+                      </div>
+                      <div className="stat-item">
+                        <Label>Músicas na Playlist</Label>
+                        <div className="stat-value">{settings.music_playlist?.length || 0}</div>
+                      </div>
+                      <div className="stat-item">
+                        <Label>Status da Música</Label>
+                        <div className="stat-value">
+                          {settings.music_enabled ? '🟢 Ativada' : '🔴 Desativada'}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="system-actions">
+                      <h4>Ações do Sistema</h4>
+                      <div className="action-buttons">
+                        <Button 
+                          variant="outline"
+                          onClick={() => window.open('/', '_blank')}
+                        >
+                          <ExternalLink size={16} />
+                          Ver Página Pública
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          onClick={() => {
+                            navigator.clipboard.writeText(window.location.origin);
+                            toast.success('Link copiado!');
+                          }}
+                        >
+                          <Share2 size={16} />
+                          Copiar Link da Loja
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          onClick={() => {
+                            navigator.clipboard.writeText(window.location.origin + '/admin.html');
+                            toast.success('Link admin copiado!');
+                          }}
+                        >
+                          <Settings size={16} />
+                          Copiar Link Admin
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div className="backup-section">
+                      <h4>Backup e Configurações</h4>
+                      <p className="backup-info">
+                        Todas as suas configurações, produtos, músicas e textos estão sendo salvos automaticamente.
+                      </p>
+                      <div className="backup-stats">
+                        <div className="backup-item">
+                          <span>Último backup:</span>
+                          <span>Automático (em tempo real)</span>
+                        </div>
+                        <div className="backup-item">
+                          <span>Localização:</span>
+                          <span>Banco de dados seguro</span>
+                        </div>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
