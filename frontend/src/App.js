@@ -184,11 +184,7 @@ function PublicPage() {
       <audio
         ref={audioRef}
         loop
-        onEnded={() => {
-          const nextTrack = (currentTrack + 1) % (settings.music_playlist?.length || 1);
-          setCurrentTrack(nextTrack);
-          playBackgroundMusic();
-        }}
+        onEnded={nextTrack}
       />
 
       {/* Music Controls */}
