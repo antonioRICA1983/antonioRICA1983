@@ -665,10 +665,6 @@ body {
   }
 }
 
-.product-card {
-  animation: fadeInUp 0.6s ease-out;
-}
-
 .product-card:nth-child(even) {
   animation-delay: 0.1s;
 }
