@@ -761,6 +761,7 @@ function AdminPage() {
               <TabsTrigger value="music">Música</TabsTrigger>
               <TabsTrigger value="social">Redes Sociais</TabsTrigger>
               <TabsTrigger value="settings">Configurações</TabsTrigger>
+              <TabsTrigger value="system">Sistema</TabsTrigger>
             </TabsList>
 
             <TabsContent value="products" className="admin-tab-content">
