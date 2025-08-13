@@ -1028,10 +1028,20 @@ body {
   }
   
   .social-links {
-    top: 70px;
+    top: 75px;
     left: 10px;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .simple-music-control {
+    top: 10px;
+    left: 10px;
+  }
+
+  .simple-music-btn {
+    width: 40px;
+    height: 40px;
   }
 
   .social-link {
