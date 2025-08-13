@@ -97,7 +97,9 @@ function PublicPage() {
       const musicUrl = `${BACKEND_URL}${settings.music_playlist[currentTrack]}`;
       audioRef.current.src = musicUrl;
       audioRef.current.volume = volume;
-      audioRef.current.play();
+      audioRef.current.play().catch(e => {
+        console.log('Auto-play prevented by browser policy');
+      });
       setIsPlaying(true);
     }
   };
@@ -108,8 +110,38 @@ function PublicPage() {
         audioRef.current.pause();
         setIsPlaying(false);
       } else {
-        audioRef.current.play();
+        audioRef.current.play().catch(e => {
+          console.log('Play prevented by browser policy');
+        });
         setIsPlaying(true);
+      }
+    }
+  };
+
+  const nextTrack = () => {
+    if (settings.music_playlist && settings.music_playlist.length > 0) {
+      const nextIndex = (currentTrack + 1) % settings.music_playlist.length;
+      setCurrentTrack(nextIndex);
+      if (audioRef.current) {
+        const musicUrl = `${BACKEND_URL}${settings.music_playlist[nextIndex]}`;
+        audioRef.current.src = musicUrl;
+        if (isPlaying) {
+          audioRef.current.play();
+        }
+      }
+    }
+  };
+
+  const prevTrack = () => {
+    if (settings.music_playlist && settings.music_playlist.length > 0) {
+      const prevIndex = currentTrack === 0 ? settings.music_playlist.length - 1 : currentTrack - 1;
+      setCurrentTrack(prevIndex);
+      if (audioRef.current) {
+        const musicUrl = `${BACKEND_URL}${settings.music_playlist[prevIndex]}`;
+        audioRef.current.src = musicUrl;
+        if (isPlaying) {
+          audioRef.current.play();
+        }
       }
     }
   };
