@@ -16,15 +16,36 @@ import {
   User,
   Upload,
   X,
-  Loader2
+  Loader2,
+  Volume2,
+  VolumeX,
+  Settings,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { mockChats, mockImageAnalysis } from '../data/mockData';
+import SettingsPanel from './SettingsPanel';
 
-const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
+const ChatInterface = ({ 
+  selectedChat, 
+  selectedModel, 
+  onUpdateChat,
+  isCollapsed,
+  darkMode,
+  setDarkMode,
+  fontSize,
+  setFontSize,
+  ttsEnabled,
+  setTtsEnabled,
+  ttsSettings,
+  setTtsSettings
+}) => {
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState([]);
   const [dragActive, setDragActive] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [currentlySpeaking, setCurrentlySpeaking] = useState(false);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -39,6 +60,20 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Apply font size to body
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontSize}px`;
+  }, [fontSize]);
+
+  // Apply dark mode
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
 
   const handleFileUpload = (files) => {
     const newFiles = Array.from(files).map(file => ({
@@ -87,10 +122,44 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
     setAttachedFiles(prev => prev.filter(file => file.id !== id));
   };
 
+  const speakText = (text) => {
+    if (!ttsEnabled || !('speechSynthesis' in window)) return;
+
+    // Clean text for TTS (remove markdown and special characters)
+    const cleanText = text
+      .replace(/\*\*(.*?)\*\*/g, '$1') // Remove bold markdown
+      .replace(/\*(.*?)\*/g, '$1')     // Remove italic markdown
+      .replace(/#{1,6}\s/g, '')        // Remove headers
+      .replace(/🔍|🖼️|📊|⚡|🌐/g, '') // Remove emojis
+      .replace(/\n+/g, '. ')           // Replace line breaks with periods
+      .replace(/\s+/g, ' ')            // Clean up extra spaces
+      .trim();
+
+    if (cleanText) {
+      setCurrentlySpeaking(true);
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'pt-BR';
+      utterance.rate = ttsSettings.rate;
+      utterance.pitch = ttsSettings.pitch;
+      utterance.volume = ttsSettings.volume;
+      
+      utterance.onend = () => setCurrentlySpeaking(false);
+      utterance.onerror = () => setCurrentlySpeaking(false);
+      
+      speechSynthesis.speak(utterance);
+    }
+  };
+
+  const stopSpeaking = () => {
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+      setCurrentlySpeaking(false);
+    }
+  };
+
   const simulateAIResponse = async () => {
     setIsLoading(true);
     
-    // Simulate processing time
     await new Promise(resolve => setTimeout(resolve, 2000));
     
     let response = '';
@@ -116,7 +185,6 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
       ] : undefined
     };
 
-    // Simulate updating chat
     if (onUpdateChat && currentChat) {
       const userMessage = {
         id: Date.now() - 1,
@@ -127,6 +195,11 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
       };
       
       onUpdateChat(currentChat.id, [userMessage, newMessage]);
+    }
+
+    // Auto-speak AI response if TTS is enabled
+    if (ttsEnabled) {
+      setTimeout(() => speakText(response), 500);
     }
 
     setMessage('');
@@ -148,7 +221,35 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
 
   if (!selectedChat) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
+      <div className="flex-1 flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
+        {/* Header with controls */}
+        <div className="absolute top-4 right-4 flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setDarkMode(!darkMode)}
+            className="w-10 h-10 p-0"
+          >
+            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setTtsEnabled(!ttsEnabled)}
+            className="w-10 h-10 p-0"
+          >
+            {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowSettings(true)}
+            className="w-10 h-10 p-0"
+          >
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
+
         <div className="text-center space-y-4">
           <Bot className="w-16 h-16 text-slate-400 mx-auto" />
           <div>
@@ -160,6 +261,19 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
             </p>
           </div>
         </div>
+
+        <SettingsPanel
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          fontSize={fontSize}
+          setFontSize={setFontSize}
+          ttsEnabled={ttsEnabled}
+          setTtsEnabled={setTtsEnabled}
+          ttsSettings={ttsSettings}
+          setTtsSettings={setTtsSettings}
+        />
       </div>
     );
   }
@@ -169,7 +283,7 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
       {/* Chat Header */}
       <div className="border-b bg-white dark:bg-slate-800 px-6 py-4">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="flex-1">
             <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200">
               {currentChat?.title}
             </h2>
@@ -188,6 +302,44 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Header Controls */}
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDarkMode(!darkMode)}
+              className="w-9 h-9 p-0"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setTtsEnabled(!ttsEnabled)}
+              className={`w-9 h-9 p-0 ${ttsEnabled ? 'bg-green-100 border-green-300 dark:bg-green-900/20' : ''}`}
+            >
+              {ttsEnabled ? <Volume2 className="w-4 h-4 text-green-600" /> : <VolumeX className="w-4 h-4" />}
+            </Button>
+            {currentlySpeaking && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={stopSpeaking}
+                className="w-9 h-9 p-0 bg-red-100 border-red-300 dark:bg-red-900/20"
+              >
+                <X className="w-4 h-4 text-red-600" />
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowSettings(true)}
+              className="w-9 h-9 p-0"
+            >
+              <Settings className="w-4 h-4" />
+            </Button>
           </div>
         </div>
       </div>
@@ -250,6 +402,21 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                         ))}
                       </div>
                     )}
+
+                    {/* TTS Button for AI messages */}
+                    {msg.type === 'assistant' && ttsEnabled && (
+                      <div className="mt-3 flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => speakText(msg.content)}
+                          className="text-xs h-7"
+                        >
+                          <Volume2 className="w-3 h-3 mr-1" />
+                          Ouvir
+                        </Button>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
                 
@@ -286,7 +453,7 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
         </div>
       </ScrollArea>
 
-      {/* Input Area */}
+      {/* Enhanced Input Area */}
       <div className="border-t bg-white dark:bg-slate-800 p-6">
         <div className="max-w-4xl mx-auto">
           {/* Attached Files */}
@@ -313,7 +480,7 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
             </div>
           )}
 
-          {/* Input Form */}
+          {/* Enhanced Input Form */}
           <div 
             className={`relative border-2 border-dashed rounded-lg transition-colors ${
               dragActive ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-transparent'
@@ -331,12 +498,12 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                   onKeyDown={handleKeyPress}
                   onPaste={handlePaste}
                   placeholder="Digite sua mensagem, cole imagens (Ctrl+V) ou arraste arquivos..."
-                  className="min-h-[60px] resize-none border-0 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[80px] resize-none border-0 focus:ring-2 focus:ring-blue-500"
                   disabled={isLoading}
                 />
               </div>
               
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -360,6 +527,8 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isLoading}
+                  className="w-10 h-10 p-0"
+                  title="Anexar arquivo"
                 >
                   <Paperclip className="w-4 h-4" />
                 </Button>
@@ -369,6 +538,8 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                   variant="outline"
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={isLoading}
+                  className="w-10 h-10 p-0"
+                  title="Tirar foto"
                 >
                   <Camera className="w-4 h-4" />
                 </Button>
@@ -376,7 +547,8 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
                 <Button
                   onClick={handleSendMessage}
                   disabled={(!message.trim() && attachedFiles.length === 0) || isLoading}
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-blue-600 hover:bg-blue-700 w-10 h-10 p-0"
+                  title="Enviar mensagem"
                 >
                   {isLoading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -393,6 +565,20 @@ const ChatInterface = ({ selectedChat, selectedModel, onUpdateChat }) => {
           </div>
         </div>
       </div>
+
+      {/* Settings Panel */}
+      <SettingsPanel
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+        ttsEnabled={ttsEnabled}
+        setTtsEnabled={setTtsEnabled}
+        ttsSettings={ttsSettings}
+        setTtsSettings={setTtsSettings}
+      />
     </div>
   );
 };

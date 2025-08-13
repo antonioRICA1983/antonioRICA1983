@@ -18,7 +18,9 @@ import {
   Image as ImageIcon,
   Globe,
   Trash2,
-  Edit2
+  Edit2,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { mockProjects, mockChats, mockModels } from '../data/mockData';
 
@@ -28,7 +30,9 @@ const Sidebar = ({
   selectedChat,
   setSelectedChat,
   selectedModel,
-  setSelectedModel
+  setSelectedModel,
+  isCollapsed,
+  setIsCollapsed
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
@@ -43,7 +47,6 @@ const Sidebar = ({
 
   const handleNewProject = () => {
     if (newProjectName.trim()) {
-      // Mock creating new project
       console.log('Creating project:', newProjectName);
       setNewProjectName('');
       setShowNewProject(false);
@@ -51,9 +54,78 @@ const Sidebar = ({
   };
 
   const handleNewChat = () => {
-    // Mock creating new chat
     console.log('Creating new chat in project:', selectedProject);
   };
+
+  if (isCollapsed) {
+    return (
+      <div className="w-16 border-r bg-slate-50 dark:bg-slate-900 flex flex-col h-full">
+        {/* Collapsed Header */}
+        <div className="p-3 border-b flex flex-col items-center gap-3">
+          <Button 
+            size="sm" 
+            variant="ghost"
+            onClick={() => setIsCollapsed(false)}
+            className="w-10 h-10 p-0"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+          <Button size="sm" variant="outline" className="w-10 h-10 p-0">
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Collapsed Projects */}
+        <div className="p-2 space-y-2">
+          {mockProjects.map(project => (
+            <Button
+              key={project.id}
+              variant={selectedProject === project.id ? "default" : "ghost"}
+              size="sm"
+              className="w-10 h-10 p-0"
+              onClick={() => setSelectedProject(project.id)}
+              title={project.name}
+            >
+              <FolderOpen className="w-4 h-4" />
+            </Button>
+          ))}
+        </div>
+
+        {/* New Project Button */}
+        <div className="p-2">
+          <Button 
+            size="sm" 
+            variant="outline" 
+            className="w-10 h-10 p-0"
+            onClick={() => setShowNewProject(true)}
+            title="Novo Projeto"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Collapsed Chats */}
+        {selectedProject && (
+          <ScrollArea className="flex-1 px-2">
+            <div className="space-y-1">
+              {filteredChats.map(chat => (
+                <Button
+                  key={chat.id}
+                  variant={selectedChat === chat.id ? "default" : "ghost"}
+                  size="sm"
+                  className="w-10 h-10 p-0"
+                  onClick={() => setSelectedChat(chat.id)}
+                  title={chat.title}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                </Button>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="w-80 border-r bg-slate-50 dark:bg-slate-900 flex flex-col h-full">
@@ -63,9 +135,19 @@ const Sidebar = ({
           <h1 className="text-xl font-bold text-slate-800 dark:text-slate-200">
             IA Assistant
           </h1>
-          <Button size="sm" variant="outline">
-            <Settings className="w-4 h-4" />
-          </Button>
+          <div className="flex gap-1">
+            <Button 
+              size="sm" 
+              variant="ghost"
+              onClick={() => setIsCollapsed(true)}
+              className="w-8 h-8 p-0"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button size="sm" variant="outline" className="w-8 h-8 p-0">
+              <Settings className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Model Selection */}
