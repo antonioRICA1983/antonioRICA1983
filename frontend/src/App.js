@@ -109,15 +109,31 @@ function PublicPage() {
   };
 
   const toggleMusic = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-        setIsPlaying(false);
-      } else {
+    if (audioRef.current && settings.music_playlist && settings.music_playlist.length > 0) {
+      if (!hasUserInteracted) {
+        // First interaction - start playing
+        const musicUrl = `${BACKEND_URL}${settings.music_playlist[currentTrack]}`;
+        audioRef.current.src = musicUrl;
+        audioRef.current.volume = volume;
         audioRef.current.play().catch(e => {
           console.log('Play prevented by browser policy');
         });
         setIsPlaying(true);
+        setIsMuted(false);
+        setHasUserInteracted(true);
+      } else {
+        // Toggle play/pause
+        if (isPlaying) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+          setIsMuted(true);
+        } else {
+          audioRef.current.play().catch(e => {
+            console.log('Play prevented by browser policy');
+          });
+          setIsPlaying(true);
+          setIsMuted(false);
+        }
       }
     }
   };
