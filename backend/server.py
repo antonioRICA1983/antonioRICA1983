@@ -1,75 +1,331 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from typing import List, Optional
 import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
+import pymongo
+from pymongo import MongoClient
 import uuid
+import shutil
+from pathlib import Path
+import json
 from datetime import datetime
 
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
+# Initialize FastAPI app
 app = FastAPI()
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS middleware
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Security
+security = HTTPBearer()
 
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+# MongoDB connection
+MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME", "bem_me_quer_catalog")
+
+client = MongoClient(MONGO_URL)
+db = client[DB_NAME]
+
+# Collections
+products_collection = db.products
+settings_collection = db.settings
+admin_collection = db.admin
+
+# Create uploads directory
+UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+# Mount static files
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
+# Models
+class Product(BaseModel):
+    id: Optional[str] = None
+    name: str
+    description: str
+    category: str  # 'roupas', 'acessorios', 'conjuntos'
+    price: Optional[float] = None
+    images: List[str] = []
+    videos: List[str] = []
+    featured: bool = False
+    created_at: Optional[str] = None
+
+class Settings(BaseModel):
+    background_music: Optional[str] = None
+    music_enabled: bool = True
+    welcome_text: str = "Bem-vindas à Bem m'Quer Moda Feminina"
+    catalog_title: str = "Nosso Catálogo"
+    music_playlist: List[str] = []
+
+class AdminAuth(BaseModel):
+    password: str
+
+# Initialize default admin password and settings
+async def init_database():
+    # Check if admin exists
+    admin = admin_collection.find_one({"type": "admin"})
+    if not admin:
+        admin_collection.insert_one({
+            "type": "admin",
+            "password": "admin123",  # Default password
+            "created_at": datetime.now().isoformat()
+        })
+    
+    # Check if settings exist
+    settings = settings_collection.find_one({"type": "settings"})
+    if not settings:
+        settings_collection.insert_one({
+            "type": "settings",
+            "background_music": None,
+            "music_enabled": True,
+            "welcome_text": "Bem-vindas à Bem m'Quer Moda Feminina",
+            "catalog_title": "Nosso Catálogo",
+            "music_playlist": [],
+            "created_at": datetime.now().isoformat()
+        })
+
+@app.on_event("startup")
+async def startup_event():
+    await init_database()
+
+# Helper functions
+def verify_admin_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if credentials.credentials != "admin_authenticated":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    return True
+
+# Routes
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy", "service": "Bem m'Quer Catalog API"}
+
+# Public routes
+@app.get("/api/products")
+async def get_products():
+    products = list(products_collection.find({}))
+    for product in products:
+        product["_id"] = str(product["_id"])
+    return products
+
+@app.get("/api/settings")
+async def get_settings():
+    settings = settings_collection.find_one({"type": "settings"})
+    if settings:
+        settings["_id"] = str(settings["_id"])
+        return settings
+    return {
+        "background_music": None,
+        "music_enabled": True,
+        "welcome_text": "Bem-vindas à Bem m'Quer Moda Feminina",
+        "catalog_title": "Nosso Catálogo",
+        "music_playlist": []
+    }
+
+# Admin authentication
+@app.post("/api/admin/login")
+async def admin_login(auth: AdminAuth):
+    admin = admin_collection.find_one({"type": "admin"})
+    if admin and admin["password"] == auth.password:
+        return {"token": "admin_authenticated", "success": True}
+    raise HTTPException(status_code=401, detail="Invalid password")
+
+# Admin routes (protected)
+@app.get("/api/admin/products")
+async def get_admin_products(authorized: bool = Depends(verify_admin_token)):
+    products = list(products_collection.find({}))
+    for product in products:
+        product["_id"] = str(product["_id"])
+    return products
+
+@app.post("/api/admin/products")
+async def create_product(
+    name: str = Form(...),
+    description: str = Form(...),
+    category: str = Form(...),
+    price: Optional[float] = Form(None),
+    featured: bool = Form(False),
+    images: List[UploadFile] = File([]),
+    videos: List[UploadFile] = File([]),
+    authorized: bool = Depends(verify_admin_token)
+):
+    product_id = str(uuid.uuid4())
+    
+    # Handle image uploads
+    image_paths = []
+    for image in images:
+        if image.filename:
+            file_extension = image.filename.split(".")[-1]
+            filename = f"{product_id}_img_{uuid.uuid4().hex[:8]}.{file_extension}"
+            file_path = UPLOAD_DIR / filename
+            
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(image.file, buffer)
+            
+            image_paths.append(f"/uploads/{filename}")
+    
+    # Handle video uploads
+    video_paths = []
+    for video in videos:
+        if video.filename:
+            file_extension = video.filename.split(".")[-1]
+            filename = f"{product_id}_vid_{uuid.uuid4().hex[:8]}.{file_extension}"
+            file_path = UPLOAD_DIR / filename
+            
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(video.file, buffer)
+            
+            video_paths.append(f"/uploads/{filename}")
+    
+    product_data = {
+        "id": product_id,
+        "name": name,
+        "description": description,
+        "category": category,
+        "price": price,
+        "featured": featured,
+        "images": image_paths,
+        "videos": video_paths,
+        "created_at": datetime.now().isoformat()
+    }
+    
+    products_collection.insert_one(product_data)
+    product_data["_id"] = str(product_data["_id"]) if "_id" in product_data else None
+    
+    return product_data
+
+@app.put("/api/admin/products/{product_id}")
+async def update_product(
+    product_id: str,
+    name: str = Form(...),
+    description: str = Form(...),
+    category: str = Form(...),
+    price: Optional[float] = Form(None),
+    featured: bool = Form(False),
+    images: List[UploadFile] = File([]),
+    videos: List[UploadFile] = File([]),
+    authorized: bool = Depends(verify_admin_token)
+):
+    # Find existing product
+    existing_product = products_collection.find_one({"id": product_id})
+    if not existing_product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Handle new image uploads
+    image_paths = existing_product.get("images", [])
+    for image in images:
+        if image.filename:
+            file_extension = image.filename.split(".")[-1]
+            filename = f"{product_id}_img_{uuid.uuid4().hex[:8]}.{file_extension}"
+            file_path = UPLOAD_DIR / filename
+            
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(image.file, buffer)
+            
+            image_paths.append(f"/uploads/{filename}")
+    
+    # Handle new video uploads
+    video_paths = existing_product.get("videos", [])
+    for video in videos:
+        if video.filename:
+            file_extension = video.filename.split(".")[-1]
+            filename = f"{product_id}_vid_{uuid.uuid4().hex[:8]}.{file_extension}"
+            file_path = UPLOAD_DIR / filename
+            
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(video.file, buffer)
+            
+            video_paths.append(f"/uploads/{filename}")
+    
+    update_data = {
+        "name": name,
+        "description": description,
+        "category": category,
+        "price": price,
+        "featured": featured,
+        "images": image_paths,
+        "videos": video_paths
+    }
+    
+    products_collection.update_one({"id": product_id}, {"$set": update_data})
+    
+    updated_product = products_collection.find_one({"id": product_id})
+    updated_product["_id"] = str(updated_product["_id"])
+    
+    return updated_product
+
+@app.delete("/api/admin/products/{product_id}")
+async def delete_product(product_id: str, authorized: bool = Depends(verify_admin_token)):
+    result = products_collection.delete_one({"id": product_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"message": "Product deleted successfully"}
+
+@app.post("/api/admin/upload/music")
+async def upload_music(
+    music_file: UploadFile = File(...),
+    authorized: bool = Depends(verify_admin_token)
+):
+    if not music_file.filename.lower().endswith(('.mp3', '.wav', '.ogg')):
+        raise HTTPException(status_code=400, detail="Only audio files are allowed")
+    
+    filename = f"music_{uuid.uuid4().hex[:8]}_{music_file.filename}"
+    file_path = UPLOAD_DIR / filename
+    
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(music_file.file, buffer)
+    
+    music_url = f"/uploads/{filename}"
+    
+    # Add to playlist
+    settings = settings_collection.find_one({"type": "settings"})
+    if settings:
+        playlist = settings.get("music_playlist", [])
+        playlist.append(music_url)
+        settings_collection.update_one(
+            {"type": "settings"},
+            {"$set": {"music_playlist": playlist}}
+        )
+    
+    return {"music_url": music_url, "filename": music_file.filename}
+
+@app.put("/api/admin/settings")
+async def update_settings(settings: Settings, authorized: bool = Depends(verify_admin_token)):
+    settings_data = settings.dict()
+    settings_collection.update_one(
+        {"type": "settings"},
+        {"$set": settings_data},
+        upsert=True
+    )
+    return {"message": "Settings updated successfully"}
+
+@app.put("/api/admin/password")
+async def update_admin_password(
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+    authorized: bool = Depends(verify_admin_token)
+):
+    admin = admin_collection.find_one({"type": "admin"})
+    if not admin or admin["password"] != current_password:
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    
+    admin_collection.update_one(
+        {"type": "admin"},
+        {"$set": {"password": new_password}}
+    )
+    
+    return {"message": "Password updated successfully"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)

@@ -1,52 +1,742 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
+import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
+import { Button } from './components/ui/button';
+import { Input } from './components/ui/input';
+import { Textarea } from './components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
+import { Switch } from './components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './components/ui/dialog';
+import { Badge } from './components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
+import { Label } from './components/ui/label';
+import { toast } from 'sonner';
+import { 
+  Play, 
+  Pause, 
+  Volume2, 
+  VolumeX, 
+  Settings, 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Upload, 
+  Camera,
+  LogIn,
+  LogOut,
+  Heart,
+  Star,
+  ShoppingBag,
+  Sparkles
+} from 'lucide-react';
+import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+function App() {
+  const [products, setProducts] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolume] = useState(0.5);
+  const [currentTrack, setCurrentTrack] = useState(0);
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const audioRef = useRef(null);
+
+  // Product form state
+  const [productForm, setProductForm] = useState({
+    name: '',
+    description: '',
+    category: 'roupas',
+    price: '',
+    featured: false,
+    images: [],
+    videos: []
+  });
+
+  useEffect(() => {
+    fetchProducts();
+    fetchSettings();
+  }, []);
+
+  useEffect(() => {
+    if (settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0) {
+      playBackgroundMusic();
+    }
+  }, [settings]);
+
+  const fetchProducts = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${BACKEND_URL}/api/products`);
+      setProducts(response.data);
+    } catch (error) {
+      console.error('Error fetching products:', error);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${BACKEND_URL}/api/settings`);
+      setSettings(response.data);
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    }
+  };
+
+  const handleAdminLogin = async () => {
+    try {
+      const response = await axios.post(`${BACKEND_URL}/api/admin/login`, {
+        password: adminPassword
+      });
+      
+      if (response.data.success) {
+        setIsAdmin(true);
+        setShowAdminLogin(false);
+        localStorage.setItem('admin_token', response.data.token);
+        toast.success('Login realizado com sucesso!');
+      }
+    } catch (error) {
+      toast.error('Senha incorreta!');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    localStorage.removeItem('admin_token');
+    toast.success('Logout realizado com sucesso!');
+  };
+
+  const playBackgroundMusic = () => {
+    if (audioRef.current && settings.music_playlist && settings.music_playlist.length > 0) {
+      const musicUrl = `${BACKEND_URL}${settings.music_playlist[currentTrack]}`;
+      audioRef.current.src = musicUrl;
+      audioRef.current.volume = volume;
+      audioRef.current.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const toggleMusic = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        audioRef.current.play();
+        setIsPlaying(true);
+      }
+    }
+  };
+
+  const toggleMute = () => {
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  const handleVolumeChange = (newVolume) => {
+    setVolume(newVolume);
+    if (audioRef.current) {
+      audioRef.current.volume = newVolume;
+    }
+  };
+
+  const handleProductSubmit = async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    formData.append('name', productForm.name);
+    formData.append('description', productForm.description);
+    formData.append('category', productForm.category);
+    formData.append('price', productForm.price);
+    formData.append('featured', productForm.featured);
+    
+    // Add images
+    productForm.images.forEach(image => {
+      formData.append('images', image);
+    });
+    
+    // Add videos
+    productForm.videos.forEach(video => {
+      formData.append('videos', video);
+    });
+
+    try {
+      const token = localStorage.getItem('admin_token');
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      };
+
+      if (editingProduct) {
+        await axios.put(`${BACKEND_URL}/api/admin/products/${editingProduct.id}`, formData, config);
+        toast.success('Produto atualizado com sucesso!');
+      } else {
+        await axios.post(`${BACKEND_URL}/api/admin/products`, formData, config);
+        toast.success('Produto criado com sucesso!');
+      }
+
+      setShowProductForm(false);
+      setEditingProduct(null);
+      setProductForm({
+        name: '',
+        description: '',
+        category: 'roupas',
+        price: '',
+        featured: false,
+        images: [],
+        videos: []
+      });
+      fetchProducts();
+    } catch (error) {
+      toast.error('Erro ao salvar produto!');
+      console.error('Error saving product:', error);
+    }
+  };
+
+  const handleDeleteProduct = async (productId) => {
+    if (window.confirm('Tem certeza que deseja excluir este produto?')) {
+      try {
+        const token = localStorage.getItem('admin_token');
+        await axios.delete(`${BACKEND_URL}/api/admin/products/${productId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        toast.success('Produto excluído com sucesso!');
+        fetchProducts();
+      } catch (error) {
+        toast.error('Erro ao excluir produto!');
+      }
+    }
+  };
+
+  const openCameraForImage = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    input.onchange = (e) => {
+      const files = Array.from(e.target.files);
+      setProductForm(prev => ({
+        ...prev,
+        images: [...prev.images, ...files]
+      }));
+    };
+    input.click();
+  };
+
+  const openCameraForVideo = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'video/*';
+    input.capture = 'environment';
+    input.onchange = (e) => {
+      const files = Array.from(e.target.files);
+      setProductForm(prev => ({
+        ...prev,
+        videos: [...prev.videos, ...files]
+      }));
+    };
+    input.click();
+  };
+
+  const featuredProducts = products.filter(p => p.featured);
+  const categoryProducts = {
+    roupas: products.filter(p => p.category === 'roupas'),
+    acessorios: products.filter(p => p.category === 'acessorios'),
+    conjuntos: products.filter(p => p.category === 'conjuntos')
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
+    <div className="app">
+      {/* Background Music */}
+      <audio
+        ref={audioRef}
+        loop
+        onEnded={() => {
+          const nextTrack = (currentTrack + 1) % (settings.music_playlist?.length || 1);
+          setCurrentTrack(nextTrack);
+          playBackgroundMusic();
+        }}
+      />
+
+      {/* Music Controls */}
+      {settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0 && (
+        <div className="music-controls">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleMusic}
+            className="music-control-btn"
+          >
+            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleMute}
+            className="music-control-btn"
+          >
+            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </Button>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.1"
+            value={volume}
+            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+            className="volume-slider"
+          />
+        </div>
+      )}
+
+      {/* Admin Controls */}
+      <div className="admin-controls">
+        {!isAdmin ? (
+          <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="admin-btn">
+                <Settings size={16} />
+                Admin
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="admin-dialog">
+              <DialogHeader>
+                <DialogTitle>Login Administrativo</DialogTitle>
+              </DialogHeader>
+              <div className="admin-login-form">
+                <Input
+                  type="password"
+                  placeholder="Senha do administrador"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleAdminLogin()}
+                />
+                <Button onClick={handleAdminLogin} className="login-btn">
+                  <LogIn size={16} />
+                  Entrar
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        ) : (
+          <div className="admin-actions">
+            <Button
+              onClick={() => {
+                setShowProductForm(true);
+                setEditingProduct(null);
+              }}
+              className="add-product-btn"
+            >
+              <Plus size={16} />
+              Novo Produto
+            </Button>
+            <Button variant="ghost" onClick={handleAdminLogout} className="logout-btn">
+              <LogOut size={16} />
+              Sair
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Header */}
+      <header className="header">
+        <div className="container">
+          <div className="logo-container">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
+              alt="Bem m'Quer Moda Feminina" 
+              className="logo"
+            />
+          </div>
+          <div className="welcome-text">
+            <h1>{settings.welcome_text || "Bem-vindas à Bem m'Quer Moda Feminina"}</h1>
+            <p>Elegância e sofisticação em cada peça</p>
+          </div>
+        </div>
       </header>
-    </div>
-  );
-};
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      {/* Featured Products */}
+      {featuredProducts.length > 0 && (
+        <section className="featured-section">
+          <div className="container">
+            <h2 className="section-title">
+              <Star className="title-icon" />
+              Produtos em Destaque
+            </h2>
+            <div className="products-grid featured-grid">
+              {featuredProducts.map(product => (
+                <Card key={product.id} className="product-card featured-card">
+                  <div className="product-media">
+                    {product.images.length > 0 && (
+                      <img 
+                        src={`${BACKEND_URL}${product.images[0]}`} 
+                        alt={product.name}
+                        className="product-image"
+                      />
+                    )}
+                    {product.videos.length > 0 && (
+                      <video 
+                        src={`${BACKEND_URL}${product.videos[0]}`}
+                        className="product-video"
+                        controls
+                        muted
+                      />
+                    )}
+                    <div className="featured-badge">
+                      <Sparkles size={14} />
+                      Destaque
+                    </div>
+                  </div>
+                  <CardContent className="product-content">
+                    <h3 className="product-name">{product.name}</h3>
+                    <p className="product-description">{product.description}</p>
+                    {product.price && (
+                      <div className="product-price">R$ {product.price.toFixed(2)}</div>
+                    )}
+                    <Badge variant="secondary" className="category-badge">
+                      {product.category}
+                    </Badge>
+                    {isAdmin && (
+                      <div className="admin-product-actions">
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          onClick={() => {
+                            setEditingProduct(product);
+                            setProductForm({
+                              name: product.name,
+                              description: product.description,
+                              category: product.category,
+                              price: product.price?.toString() || '',
+                              featured: product.featured,
+                              images: [],
+                              videos: []
+                            });
+                            setShowProductForm(true);
+                          }}
+                        >
+                          <Edit size={14} />
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          onClick={() => handleDeleteProduct(product.id)}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Catalog */}
+      <main className="main-content">
+        <div className="container">
+          <h2 className="section-title">
+            <ShoppingBag className="title-icon" />
+            {settings.catalog_title || "Nosso Catálogo"}
+          </h2>
+
+          <Tabs defaultValue="roupas" className="catalog-tabs">
+            <TabsList className="categories-tabs">
+              <TabsTrigger value="roupas" className="category-tab">
+                Roupas
+                {categoryProducts.roupas.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.roupas.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="acessorios" className="category-tab">
+                Acessórios
+                {categoryProducts.acessorios.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.acessorios.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="conjuntos" className="category-tab">
+                Conjuntos
+                {categoryProducts.conjuntos.length > 0 && (
+                  <Badge variant="secondary" className="count-badge">
+                    {categoryProducts.conjuntos.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+
+            {Object.entries(categoryProducts).map(([category, categoryItems]) => (
+              <TabsContent key={category} value={category} className="category-content">
+                {categoryItems.length > 0 ? (
+                  <div className="products-grid">
+                    {categoryItems.map(product => (
+                      <Card key={product.id} className="product-card">
+                        <div className="product-media">
+                          {product.images.length > 0 && (
+                            <img 
+                              src={`${BACKEND_URL}${product.images[0]}`} 
+                              alt={product.name}
+                              className="product-image"
+                            />
+                          )}
+                          {product.videos.length > 0 && (
+                            <video 
+                              src={`${BACKEND_URL}${product.videos[0]}`}
+                              className="product-video"
+                              controls
+                              muted
+                            />
+                          )}
+                        </div>
+                        <CardContent className="product-content">
+                          <h3 className="product-name">{product.name}</h3>
+                          <p className="product-description">{product.description}</p>
+                          {product.price && (
+                            <div className="product-price">R$ {product.price.toFixed(2)}</div>
+                          )}
+                          {isAdmin && (
+                            <div className="admin-product-actions">
+                              <Button 
+                                size="sm" 
+                                variant="ghost"
+                                onClick={() => {
+                                  setEditingProduct(product);
+                                  setProductForm({
+                                    name: product.name,
+                                    description: product.description,
+                                    category: product.category,
+                                    price: product.price?.toString() || '',
+                                    featured: product.featured,
+                                    images: [],
+                                    videos: []
+                                  });
+                                  setShowProductForm(true);
+                                }}
+                              >
+                                <Edit size={14} />
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="ghost"
+                                onClick={() => handleDeleteProduct(product.id)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-category">
+                    <Heart size={48} className="empty-icon" />
+                    <h3>Nenhum produto nesta categoria ainda</h3>
+                    <p>Em breve teremos lindas peças para você!</p>
+                  </div>
+                )}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      </main>
+
+      {/* Product Form Dialog */}
+      <Dialog open={showProductForm} onOpenChange={setShowProductForm}>
+        <DialogContent className="product-form-dialog">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProduct ? 'Editar Produto' : 'Novo Produto'}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleProductSubmit} className="product-form">
+            <div className="form-grid">
+              <div className="form-group">
+                <Label htmlFor="name">Nome do Produto</Label>
+                <Input
+                  id="name"
+                  value={productForm.name}
+                  onChange={(e) => setProductForm(prev => ({...prev, name: e.target.value}))}
+                  required
+                />
+              </div>
+              
+              <div className="form-group">
+                <Label htmlFor="category">Categoria</Label>
+                <Select 
+                  value={productForm.category} 
+                  onValueChange={(value) => setProductForm(prev => ({...prev, category: value}))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="roupas">Roupas</SelectItem>
+                    <SelectItem value="acessorios">Acessórios</SelectItem>
+                    <SelectItem value="conjuntos">Conjuntos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="form-group">
+                <Label htmlFor="price">Preço (R$)</Label>
+                <Input
+                  id="price"
+                  type="number"
+                  step="0.01"
+                  value={productForm.price}
+                  onChange={(e) => setProductForm(prev => ({...prev, price: e.target.value}))}
+                />
+              </div>
+              
+              <div className="form-group switch-group">
+                <Label htmlFor="featured">Produto em Destaque</Label>
+                <Switch
+                  id="featured"
+                  checked={productForm.featured}
+                  onCheckedChange={(checked) => setProductForm(prev => ({...prev, featured: checked}))}
+                />
+              </div>
+            </div>
+            
+            <div className="form-group">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={productForm.description}
+                onChange={(e) => setProductForm(prev => ({...prev, description: e.target.value}))}
+                rows={3}
+                required
+              />
+            </div>
+            
+            <div className="media-section">
+              <div className="media-group">
+                <Label>Imagens</Label>
+                <div className="media-actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'image/*';
+                      input.multiple = true;
+                      input.onchange = (e) => {
+                        const files = Array.from(e.target.files);
+                        setProductForm(prev => ({...prev, images: [...prev.images, ...files]}));
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Upload size={16} />
+                    Escolher Imagens
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openCameraForImage}
+                  >
+                    <Camera size={16} />
+                    Câmera
+                  </Button>
+                </div>
+                {productForm.images.length > 0 && (
+                  <div className="selected-files">
+                    {productForm.images.map((file, index) => (
+                      <Badge key={index} variant="secondary">
+                        {file.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              
+              <div className="media-group">
+                <Label>Vídeos</Label>
+                <div className="media-actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'video/*';
+                      input.multiple = true;
+                      input.onchange = (e) => {
+                        const files = Array.from(e.target.files);
+                        setProductForm(prev => ({...prev, videos: [...prev.videos, ...files]}));
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Upload size={16} />
+                    Escolher Vídeos
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openCameraForVideo}
+                  >
+                    <Camera size={16} />
+                    Câmera
+                  </Button>
+                </div>
+                {productForm.videos.length > 0 && (
+                  <div className="selected-files">
+                    {productForm.videos.map((file, index) => (
+                      <Badge key={index} variant="secondary">
+                        {file.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <div className="form-actions">
+              <Button type="button" variant="outline" onClick={() => setShowProductForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" className="save-btn">
+                {editingProduct ? 'Atualizar' : 'Criar'} Produto
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container">
+          <div className="footer-content">
+            <div className="footer-logo">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_9796e6db-ceba-4f20-b2d2-7dd4df07a4cd/artifacts/l87z330t_BEM%20ME%20QUER%20-%20PNG.png" 
+                alt="Bem m'Quer" 
+                className="footer-logo-img"
+              />
+            </div>
+            <div className="footer-info">
+              <p>© 2024 Bem m'Quer Moda Feminina</p>
+              <p>Elegância e sofisticação em cada peça</p>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
