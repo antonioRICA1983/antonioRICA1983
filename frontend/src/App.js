@@ -395,6 +395,16 @@ function PublicPage() {
                 alt="Bem m'Quer" 
                 className="footer-logo-img"
               />
+              {(settings.store_address || settings.store_phone) && (
+                <div className="store-contact">
+                  {settings.store_address && (
+                    <p className="store-address">{settings.store_address}</p>
+                  )}
+                  {settings.store_phone && (
+                    <p className="store-phone">{settings.store_phone}</p>
+                  )}
+                </div>
+              )}
             </div>
             <div className="footer-info">
               <p>© 2024 Bem m'Quer Moda Feminina</p>
