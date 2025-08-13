@@ -71,6 +71,9 @@ class Settings(BaseModel):
     facebook_url: Optional[str] = None
     twitter_url: Optional[str] = None
     youtube_url: Optional[str] = None
+    store_address: Optional[str] = None
+    store_phone: Optional[str] = None
+    show_product_count: bool = False
 
 class AdminAuth(BaseModel):
     password: str
