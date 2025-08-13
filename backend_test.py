@@ -245,6 +245,61 @@ class BemMeQuerAPITester:
         )
         return success
 
+    def test_music_upload(self):
+        """Test uploading music file"""
+        # Create a fake MP3 file for testing
+        fake_mp3 = io.BytesIO(b"fake mp3 content for testing")
+        fake_mp3.name = "test_music.mp3"
+        
+        files = {
+            'music_file': ('test_music.mp3', fake_mp3, 'audio/mpeg')
+        }
+        
+        success, response = self.run_test(
+            "Upload Music",
+            "POST",
+            "api/admin/upload/music",
+            200,
+            files=files
+        )
+        
+        if success and 'music_url' in response:
+            print(f"   Music uploaded: {response['music_url']}")
+        
+        return success
+
+    def test_music_settings_toggle(self):
+        """Test toggling music enabled/disabled"""
+        # First disable music
+        settings_data = {
+            "background_music": None,
+            "music_enabled": False,
+            "welcome_text": "Bem-vindas à Bem m'Quer Moda Feminina",
+            "catalog_title": "Nosso Catálogo",
+            "music_playlist": []
+        }
+        
+        success1, response1 = self.run_test(
+            "Disable Music",
+            "PUT",
+            "api/admin/settings",
+            200,
+            data=settings_data
+        )
+        
+        # Then enable music
+        settings_data["music_enabled"] = True
+        
+        success2, response2 = self.run_test(
+            "Enable Music",
+            "PUT",
+            "api/admin/settings",
+            200,
+            data=settings_data
+        )
+        
+        return success1 and success2
+
 def main():
     print("🚀 Iniciando testes da API Bem m'Quer Moda Feminina")
     print("=" * 60)
