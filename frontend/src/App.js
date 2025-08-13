@@ -187,57 +187,18 @@ function PublicPage() {
         onEnded={nextTrack}
       />
 
-      {/* Music Controls */}
+      {/* Simple Music Control */}
       {settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0 && (
-        <div className="music-controls">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={prevTrack}
-            className="music-control-btn"
-          >
-            <SkipBack size={16} />
-          </Button>
+        <div className="simple-music-control">
           <Button
             variant="ghost"
             size="sm"
             onClick={toggleMusic}
-            className="music-control-btn"
+            className="simple-music-btn"
+            title={isPlaying ? "Pausar música" : "Tocar música"}
           >
-            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+            {isPlaying ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={nextTrack}
-            className="music-control-btn"
-          >
-            <SkipForward size={16} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleMute}
-            className="music-control-btn"
-          >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </Button>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.1"
-            value={volume}
-            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-            className="volume-slider"
-          />
-          <div className="track-info">
-            {settings.music_playlist.length > 1 && (
-              <span className="track-counter">
-                {currentTrack + 1}/{settings.music_playlist.length}
-              </span>
-            )}
-          </div>
         </div>
       )}
 
