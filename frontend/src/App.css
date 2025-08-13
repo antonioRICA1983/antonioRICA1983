@@ -382,8 +382,11 @@ body {
 
 .admin-product-actions button {
   color: #d4af37;
-  hover:background-color: rgba(212, 175, 55, 0.1);
   border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.admin-product-actions button:hover {
+  background-color: rgba(212, 175, 55, 0.1);
 }
 
 /* Empty Category */
