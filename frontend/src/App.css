@@ -959,6 +959,28 @@ body {
   max-width: 150px;
   height: auto;
   opacity: 0.8;
+  margin-bottom: 12px;
+}
+
+.store-contact {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.store-address, .store-phone {
+  color: #d4af37;
+  font-size: 0.9rem;
+  margin: 4px 0;
+  font-weight: 500;
+}
+
+.store-address {
+  line-height: 1.4;
+}
+
+.store-phone {
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
 .footer-info {
