@@ -633,6 +633,22 @@ function AdminPage() {
     }
   };
 
+  const handleSocialSettingsUpdate = async () => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      await axios.put(`${BACKEND_URL}/api/admin/settings`, {
+        ...settings,
+        ...socialSettings
+      }, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      toast.success('Links das redes sociais atualizados!');
+    } catch (error) {
+      toast.error('Erro ao atualizar configurações!');
+    }
+  };
+
   const handleMusicUpload = async (file) => {
     if (!file) return;
     
