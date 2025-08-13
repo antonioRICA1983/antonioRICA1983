@@ -311,9 +311,13 @@ body {
   overflow: hidden;
   transition: all 0.3s ease;
   backdrop-filter: blur(10px);
-  hover:transform: translateY(-4px);
-  hover:box-shadow: 0 12px 40px rgba(212, 175, 55, 0.2);
-  hover:border-color: rgba(212, 175, 55, 0.4);
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(212, 175, 55, 0.2);
+  border-color: rgba(212, 175, 55, 0.4);
 }
 
 .product-media {
