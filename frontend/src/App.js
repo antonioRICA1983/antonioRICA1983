@@ -1314,7 +1314,7 @@ function AdminPage() {
   );
 }
 
-function App() {
+function AppContent() {
   const location = useLocation();
   
   // Determine which page to show based on pathname
@@ -1323,6 +1323,14 @@ function App() {
   }
   
   return <PublicPage />;
+}
+
+function App() {
+  return (
+    <Router>
+      <AppContent />
+    </Router>
+  );
 }
 
 export default App;
