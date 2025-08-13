@@ -57,7 +57,20 @@ function PublicPage() {
 
   useEffect(() => {
     if (settings.music_enabled && settings.music_playlist && settings.music_playlist.length > 0) {
-      playBackgroundMusic();
+      // Auto-start music after user interaction
+      const startMusic = () => {
+        playBackgroundMusic();
+        document.removeEventListener('click', startMusic);
+        document.removeEventListener('touchstart', startMusic);
+      };
+      
+      document.addEventListener('click', startMusic);
+      document.addEventListener('touchstart', startMusic);
+      
+      return () => {
+        document.removeEventListener('click', startMusic);
+        document.removeEventListener('touchstart', startMusic);
+      };
     }
   }, [settings]);
 
