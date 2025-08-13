@@ -358,7 +358,7 @@ const ChatInterface = ({
                 </div>
               )}
               
-              <div className={`max-w-3xl ${msg.type === 'user' ? 'order-last' : ''}`}>
+              <div className={`max-w-2xl ${msg.type === 'user' ? 'order-last' : ''}`}>
                 <Card className={msg.type === 'user' ? 'bg-blue-600 text-white' : ''}>
                   <CardContent className="p-4">
                     {msg.image && (
