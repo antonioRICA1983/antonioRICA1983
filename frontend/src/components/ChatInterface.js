@@ -498,7 +498,7 @@ const ChatInterface = ({
                   onKeyDown={handleKeyPress}
                   onPaste={handlePaste}
                   placeholder="Digite sua mensagem, cole imagens (Ctrl+V) ou arraste arquivos..."
-                  className="min-h-[80px] resize-none border-0 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[60px] resize-none border-0 focus:ring-2 focus:ring-blue-500"
                   disabled={isLoading}
                 />
               </div>
