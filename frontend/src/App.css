@@ -61,8 +61,11 @@ body {
 
 .music-control-btn {
   color: #d4af37;
-  hover:background-color: rgba(212, 175, 55, 0.1);
   border: none;
+}
+
+.music-control-btn:hover {
+  background-color: rgba(212, 175, 55, 0.1);
 }
 
 .volume-slider {
