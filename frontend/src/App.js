@@ -797,6 +797,7 @@ function AdminPage() {
           <Tabs defaultValue="products" className="admin-tabs">
             <TabsList className="admin-tab-list">
               <TabsTrigger value="products">Produtos ({products.length})</TabsTrigger>
+              <TabsTrigger value="music">Música</TabsTrigger>
               <TabsTrigger value="social">Redes Sociais</TabsTrigger>
               <TabsTrigger value="settings">Configurações</TabsTrigger>
             </TabsList>
