@@ -114,9 +114,12 @@ body {
   background: linear-gradient(135deg, #d4af37, #f4e381);
   color: #000;
   border: none;
-  hover:transform: translateY(-1px);
-  hover:box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
   transition: all 0.2s ease;
+}
+
+.add-product-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
 .admin-dialog .admin-login-form {
