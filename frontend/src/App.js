@@ -314,7 +314,7 @@ function PublicPage() {
             <TabsList className="categories-tabs">
               <TabsTrigger value="roupas" className="category-tab">
                 Roupas
-                {categoryProducts.roupas.length > 0 && (
+                {settings.show_product_count && categoryProducts.roupas.length > 0 && (
                   <Badge variant="secondary" className="count-badge">
                     {categoryProducts.roupas.length}
                   </Badge>
@@ -322,7 +322,7 @@ function PublicPage() {
               </TabsTrigger>
               <TabsTrigger value="acessorios" className="category-tab">
                 Acessórios
-                {categoryProducts.acessorios.length > 0 && (
+                {settings.show_product_count && categoryProducts.acessorios.length > 0 && (
                   <Badge variant="secondary" className="count-badge">
                     {categoryProducts.acessorios.length}
                   </Badge>
@@ -330,7 +330,7 @@ function PublicPage() {
               </TabsTrigger>
               <TabsTrigger value="conjuntos" className="category-tab">
                 Conjuntos
-                {categoryProducts.conjuntos.length > 0 && (
+                {settings.show_product_count && categoryProducts.conjuntos.length > 0 && (
                   <Badge variant="secondary" className="count-badge">
                     {categoryProducts.conjuntos.length}
                   </Badge>
