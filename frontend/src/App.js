@@ -438,6 +438,8 @@ function AdminPage() {
   const [showProductForm, setShowProductForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [showSocialPostForm, setShowSocialPostForm] = useState(false);
+  const [showMusicUpload, setShowMusicUpload] = useState(false);
+  const [uploadingMusic, setUploadingMusic] = useState(false);
 
   // Product form state
   const [productForm, setProductForm] = useState({
