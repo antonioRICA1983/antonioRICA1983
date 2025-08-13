@@ -633,19 +633,64 @@ function AdminPage() {
     }
   };
 
-  const handleSocialSettingsUpdate = async () => {
+  const handleMusicUpload = async (file) => {
+    if (!file) return;
+    
+    setUploadingMusic(true);
+    const formData = new FormData();
+    formData.append('music_file', file);
+
     try {
       const token = localStorage.getItem('admin_token');
+      await axios.post(`${BACKEND_URL}/api/admin/upload/music`, formData, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      toast.success('Música adicionada com sucesso!');
+      fetchSettings();
+    } catch (error) {
+      toast.error('Erro ao fazer upload da música!');
+    } finally {
+      setUploadingMusic(false);
+    }
+  };
+
+  const handleRemoveMusic = async (musicUrl) => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      const updatedPlaylist = settings.music_playlist.filter(url => url !== musicUrl);
+      
       await axios.put(`${BACKEND_URL}/api/admin/settings`, {
         ...settings,
-        ...socialSettings
+        music_playlist: updatedPlaylist
       }, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      toast.success('Links das redes sociais atualizados!');
+      toast.success('Música removida!');
+      fetchSettings();
     } catch (error) {
-      toast.error('Erro ao atualizar configurações!');
+      toast.error('Erro ao remover música!');
+    }
+  };
+
+  const handleToggleMusic = async (enabled) => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      await axios.put(`${BACKEND_URL}/api/admin/settings`, {
+        ...settings,
+        music_enabled: enabled
+      }, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      toast.success(enabled ? 'Música ativada!' : 'Música desativada!');
+      fetchSettings();
+    } catch (error) {
+      toast.error('Erro ao alterar configuração de música!');
     }
   };
 
