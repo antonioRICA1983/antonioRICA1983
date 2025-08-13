@@ -872,6 +872,103 @@ function AdminPage() {
               </div>
             </TabsContent>
 
+            <TabsContent value="music" className="admin-tab-content">
+              <div className="music-settings">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="music-section-title">
+                      <Music size={20} />
+                      Música de Fundo
+                    </CardTitle>
+                    <div className="music-toggle">
+                      <Label>Música Ativada</Label>
+                      <Switch
+                        checked={settings.music_enabled}
+                        onCheckedChange={handleToggleMusic}
+                      />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="music-upload-section">
+                      <div className="upload-area">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            const input = document.createElement('input');
+                            input.type = 'file';
+                            input.accept = 'audio/*';
+                            input.onchange = (e) => {
+                              const file = e.target.files[0];
+                              if (file) {
+                                handleMusicUpload(file);
+                              }
+                            };
+                            input.click();
+                          }}
+                          disabled={uploadingMusic}
+                          className="upload-music-btn"
+                        >
+                          <Upload size={16} />
+                          {uploadingMusic ? 'Enviando...' : 'Adicionar Música MP3'}
+                        </Button>
+                        <p className="upload-info">
+                          Formatos aceitos: MP3, WAV, OGG
+                        </p>
+                      </div>
+                      
+                      {settings.music_playlist && settings.music_playlist.length > 0 && (
+                        <div className="playlist-section">
+                          <h4 className="playlist-title">Repertório ({settings.music_playlist.length} músicas)</h4>
+                          <div className="playlist-items">
+                            {settings.music_playlist.map((musicUrl, index) => (
+                              <div key={index} className="playlist-item">
+                                <div className="music-info">
+                                  <Music size={16} />
+                                  <span className="music-name">
+                                    Música {index + 1}
+                                  </span>
+                                  {index === 0 && (
+                                    <Badge variant="secondary" className="current-badge">
+                                      Atual
+                                    </Badge>
+                                  )}
+                                </div>
+                                <div className="music-actions">
+                                  <audio 
+                                    controls 
+                                    preload="none"
+                                    className="music-preview"
+                                  >
+                                    <source src={`${BACKEND_URL}${musicUrl}`} type="audio/mpeg" />
+                                  </audio>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleRemoveMusic(musicUrl)}
+                                    className="remove-music-btn"
+                                  >
+                                    <Trash2 size={14} />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {(!settings.music_playlist || settings.music_playlist.length === 0) && (
+                        <div className="empty-playlist">
+                          <Music size={48} className="empty-music-icon" />
+                          <h4>Nenhuma música adicionada</h4>
+                          <p>Adicione arquivos MP3 para criar seu repertório</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
             <TabsContent value="social" className="admin-tab-content">
               <div className="social-settings">
                 <Card>
