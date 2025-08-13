@@ -319,6 +319,8 @@ def main():
         ("Update Product", tester.test_update_product),
         ("Delete Product", tester.test_delete_product),
         ("Update Settings", tester.test_update_settings),
+        ("Upload Music", tester.test_music_upload),
+        ("Music Settings Toggle", tester.test_music_settings_toggle),
     ]
     
     print(f"\n📋 Executando {len(tests)} testes...")
