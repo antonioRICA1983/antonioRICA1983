@@ -197,10 +197,26 @@ function PublicPage() {
           <Button
             variant="ghost"
             size="sm"
+            onClick={prevTrack}
+            className="music-control-btn"
+          >
+            <SkipBack size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={toggleMusic}
             className="music-control-btn"
           >
             {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={nextTrack}
+            className="music-control-btn"
+          >
+            <SkipForward size={16} />
           </Button>
           <Button
             variant="ghost"
@@ -219,6 +235,13 @@ function PublicPage() {
             onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
             className="volume-slider"
           />
+          <div className="track-info">
+            {settings.music_playlist.length > 1 && (
+              <span className="track-counter">
+                {currentTrack + 1}/{settings.music_playlist.length}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
