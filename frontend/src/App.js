@@ -288,7 +288,7 @@ function PublicPage() {
       {/* Catalog */}
       <main className="main-content">
         <div className="container">
-          <h2 className="section-title-spaced">
+          <h2 className="section-title-more-spaced">
             <ShoppingBag className="title-icon" />
             {settings.catalog_title || "Nosso Catálogo"}
           </h2>
